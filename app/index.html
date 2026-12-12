@@ -4533,7 +4533,7 @@ try { вписать(); } catch (e) {}
       const mesh=doc.meshes[meshIndex];if(!mesh)return;
       for(const prim of mesh.primitives||[]) {
         if(prim.attributes.POSITION===undefined) continue;
-        const pos=accessor(prim.attributes.POSITION),idx=prim.indices===undefined?pos.map((_,i)=>[i])[0]:null;
+        const pos=accessor(prim.attributes.POSITION);
         let ids;
         if(prim.indices!==undefined) ids=accessor(prim.indices).map(v=>v[0]);
         else ids=pos.map((_,i)=>i);
@@ -4629,8 +4629,10 @@ try { вписать(); } catch (e) {}
     for(const f of floors) {
       const L=f.L,y=f.base;
       box(W0/2,y-.12,H0/2,W0+.6,.22,H0+.6,'#303b44',0);
-      for(let x=0;x<=W0;x++) line([x,y+.006,0],[x,y+.006,H0],'rgba(174,190,201,.15)',.7);
-      for(let z=0;z<=H0;z++) line([0,y+.006,z],[W0,y+.006,z],'rgba(174,190,201,.15)',.7);
+      for(let zz=0;zz<H0;zz++) for(let xx=0;xx<W0;xx++) {
+        const tile=[[xx,y+.012,zz],[xx+1,y+.012,zz],[xx+1,y+.012,zz+1],[xx,y+.012,zz+1]];
+        poly(tile,(xx+zz)%2?'#3a454e':'#414c55');
+      }
       for(let yy=0;yy<L.h;yy++) for(let xx=0;xx<L.w;xx++) {
         if(L.стена[yy]&&L.стена[yy][xx]) box(xx+.5,y+1.12,yy+.5,.98,2.24,.98,'#65737e',0);
       }
@@ -4724,10 +4726,12 @@ try { вписать(); } catch (e) {}
   const pointerEnd=e=>{
     if(!drag||drag.id!==e.pointerId)return;const was=drag;drag=null;
     if(placing&&!was.moved&&selectedModel) {
-      const pos=groundPoint(e.clientX,e.clientY,проект.тек*FLOOR_GAP);
+      const targetFloor=floorSelect.value==='all'?проект.тек:Number(floorSelect.value);
+      const planeY=floorSelect.value==='all'?targetFloor*FLOOR_GAP:0;
+      const pos=groundPoint(e.clientX,e.clientY,planeY);
       if(pos&&pos.x>=0&&pos.z>=0&&pos.x<проект.этажи[0].w&&pos.z<проект.этажи[0].h) {
-        instances.push({modelId:selectedModel,x:pos.x,z:pos.z,floor:проект.тек,scale:Number(scaleInput.value)||1});savePlacements();
-        say('Модель размещена на этаже '+(проект.тек+1)+'.');
+        instances.push({modelId:selectedModel,x:pos.x,z:pos.z,floor:targetFloor,scale:Number(scaleInput.value)||1});savePlacements();
+        say('Модель размещена на этаже '+(targetFloor+1)+'.');
       } else say('Щёлкни внутри границ этажа.');
     } else if(placing&&!selectedModel)say('Сначала загрузи и выбери модель.');
   };

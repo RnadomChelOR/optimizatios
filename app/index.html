@@ -412,7 +412,7 @@
   .реплика::after { content: ''; position: absolute; left: calc(50% + var(--хв, 0px)); bottom: -8px; width: 16px; height: 16px; background: #fff; transform: translateX(-50%) rotate(45deg); }
 
   /* --- Optimizitio / industrial main menu redesign --- */
-  #bg { background: var(--bg) !important; }
+  #bg { background: var(--bg) !important; pointer-events: none; }
   #screen-title .title-inner {
     width: min(1220px, calc(100vw - 48px));
     max-width: 1220px;
@@ -593,8 +593,8 @@
     <div class="logo-wrap"><h1 class="logo">OPTIMIZITIO</h1></div>
     <p class="tagline">Создавай производственные линии, размещай оборудование и проверяй маршруты роботов.</p>
     <nav class="menu" aria-label="Главное меню">
-      <button id="btn-start" class="big menu-btn винт">Начать игру</button>
-      <button id="btn-title-settings" class="ghost menu-btn винт"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button>
+      <button id="btn-start" class="big menu-btn">Начать игру</button>
+      <button id="btn-title-settings" class="ghost menu-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button>
     </nav>
     <p class="credit">ПРОМЫШЛЕННАЯ СИМУЛЯЦИЯ <span aria-hidden="true">•</span> OPTIMIZITIO</p>
     <button id="btn-repair" class="ghost repair" type="button" hidden>Починить меню</button>
@@ -1868,10 +1868,10 @@ function рисоватьСбои(now) {
     for (const к of клеткиЗоны(з)) {
       const x = з.x + к.dx, y = з.y + к.dy;
       if (x < 0 || y < 0 || x >= W || y >= H || СТ[y * W + x]) continue;
-      контурКлеткиИзо(x, y); ctx.fillStyle = `rgba(${rgb},${0.08 + к.r * 0.5})`; ctx.fill();
+      ctx.fillStyle = `rgba(${rgb},${0.08 + к.r * 0.5})`; ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
       const n = 2 + Math.round(к.r * 9);
       for (let k = 0; k < n; k++) {
-        const cc = центрИзо({ x, y }), px = cc.x + (хэш3(x + t, y, k) - 0.5) * CELL * 0.6, py = cc.y + (хэш3(x, y + t, k + 9) - 0.5) * CELL * 0.3, q = хэш3(t, x * 3 + y, k);
+        const px = x * CELL + хэш3(x + t, y, k) * (CELL - 8 * u), py = y * CELL + хэш3(x, y + t, k + 9) * (CELL - 8 * u), q = хэш3(t, x * 3 + y, k);
         ctx.fillStyle = q < 0.4 ? '#ff3bd4' : q < 0.8 ? '#33e0ff' : '#ffffff'; ctx.globalAlpha = 0.35 + 0.5 * хэш3(k, t, x);
         ctx.fillRect(px, py, (3 + хэш3(k, x, y) * 6) * u, (2 + хэш3(y, k, x) * 4) * u);
       }
@@ -2720,7 +2720,7 @@ function показатьЭкран(имя) {
   переход(() => {
     $('screen-title').hidden = имя !== 'title';
     $('screen-game').hidden = имя !== 'game';
-    (имя === 'title' ? фонСтарт : фонСтоп)();
+    фонСтоп();
     const э = $(имя === 'title' ? 'screen-title' : 'screen-game');
     э.classList.remove('входит'); void э.offsetWidth; э.classList.add('входит');
     window.scrollTo(0, 0);
@@ -3754,7 +3754,7 @@ function построитьЛоготип() {
   const лого = document.querySelector('.logo'), текст = 'OPTIMIZITIO';
   лого.setAttribute('aria-label', текст); лого.textContent = '';
   [...текст].forEach((ч, i) => {
-    const s = document.createElement('span'); s.className = 'глиф винт'; s.setAttribute('aria-hidden', 'true');
+    const s = document.createElement('span'); s.className = 'глиф'; s.setAttribute('aria-hidden', 'true');
     if (i === 2) { s.classList.add('молот'); s.innerHTML = МОЛОТ_SVG; } else s.textContent = ч;
     лого.append(s);
   });
@@ -3880,7 +3880,6 @@ function цикДеталей(now) {
       if (жертва) { убитьРобота(жертва, now); д.vx *= -0.4; д.vy *= -0.4; }
     }
   }
-  requestAnimationFrame(цикДеталей);
 }
 function обновитьКнопкуПочинки() { $('btn-repair').hidden = !детали.length; }
 $('btn-repair').onclick = () => { if (детали.length) починка = true; };
@@ -4351,7 +4350,7 @@ try {
 } catch (e) {}
 if (!сохранённый) сохранённый = снять();
 $('screen-title').hidden = false; $('screen-game').hidden = true;
-try { фонСтарт(); } catch (e) {}
+фонСтоп();
 try { вписать(); } catch (e) {}
 </script>
 </body>

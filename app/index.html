@@ -1767,7 +1767,7 @@ const шрифт = (в, п) => `${в} ${Math.max(8, Math.round(п * CELL / 40))}
 
 // Робот сверху, как на заставке: колёса, белый корпус, тёмное «лицо» спереди, ящик на спине. Смотрит туда, куда едет.
 function рисоватьРобота(к, цвет, ст, несёт, угол) {
-  const c = центр(к), u = CELL / 40;
+  const c = центрИзо(к), u = CELL / 40;
   ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(угол || 0); ctx.scale(u * 1.1, u * 1.1);
   ctx.fillStyle = 'rgba(0,0,0,.4)'; скругл(-12, -9, 26, 24, 6); ctx.fill();
   ctx.fillStyle = '#0d0d10';
@@ -1794,7 +1794,7 @@ const заглушкаВзгляда = {};   // куда смотрит робо
 // Конвейер: сплошная лента вдоль пути, с бортами, роликами и стрелками, которые бегут по ходу. Углы скруглены.
 function рисоватьЛенту(б, now) {
   const р = б.рел; if (!р || !р.length) return;
-  const u = CELL / 40, ц = р.map(центр), n = ц.length;
+  const u = CELL / 40, ц = р.map(центрИзо), n = ц.length;
   const путь = () => { ctx.beginPath(); ц.forEach((c, i) => (i ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y))); if (n === 1) ctx.lineTo(ц[0].x + 0.01, ц[0].y); };
   const фаза = (now / (НАСТР.мсТакт * 2)) * б.v;
   ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -1868,10 +1868,10 @@ function рисоватьСбои(now) {
     for (const к of клеткиЗоны(з)) {
       const x = з.x + к.dx, y = з.y + к.dy;
       if (x < 0 || y < 0 || x >= W || y >= H || СТ[y * W + x]) continue;
-      ctx.fillStyle = `rgba(${rgb},${0.08 + к.r * 0.5})`; ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+      контурКлеткиИзо(x, y); ctx.fillStyle = `rgba(${rgb},${0.08 + к.r * 0.5})`; ctx.fill();
       const n = 2 + Math.round(к.r * 9);
       for (let k = 0; k < n; k++) {
-        const px = x * CELL + хэш3(x + t, y, k) * (CELL - 8 * u), py = y * CELL + хэш3(x, y + t, k + 9) * (CELL - 8 * u), q = хэш3(t, x * 3 + y, k);
+        const cc = центрИзо({ x, y }), px = cc.x + (хэш3(x + t, y, k) - 0.5) * CELL * 0.6, py = cc.y + (хэш3(x, y + t, k + 9) - 0.5) * CELL * 0.3, q = хэш3(t, x * 3 + y, k);
         ctx.fillStyle = q < 0.4 ? '#ff3bd4' : q < 0.8 ? '#33e0ff' : '#ffffff'; ctx.globalAlpha = 0.35 + 0.5 * хэш3(k, t, x);
         ctx.fillRect(px, py, (3 + хэш3(k, x, y) * 6) * u, (2 + хэш3(y, k, x) * 4) * u);
       }
@@ -1903,7 +1903,7 @@ function рисоватьВорота(now) {
 }
 // Светофор-шлагбаум: лампа на стойке и перекладина. Закрыт: красный и поперёк клетки. Открыт: зелёный и поднята.
 function рисоватьСветофор(e, закрыт) {
-  const c = центр(e.рел[0]), u = CELL / 40;
+  const c = центрИзо(e.рел[0]), u = CELL / 40;
   if (закрыт) { ctx.fillStyle = 'rgba(255,60,50,.16)'; ctx.fillRect(c.x - CELL / 2 + 2, c.y - CELL / 2 + 2, CELL - 4, CELL - 4); }
   ctx.save(); ctx.translate(c.x - 17 * u, c.y); ctx.rotate(закрыт ? 0 : -Math.PI / 2);
   ctx.fillStyle = '#f4f1e8'; ctx.fillRect(0, -3.5 * u, 34 * u, 7 * u);
@@ -1916,7 +1916,7 @@ function рисоватьСветофор(e, закрыт) {
 function рисоватьЗарядки(now) {
   const u = CELL / 40, вкл = (уровень.батарея | 0) > 0;
   for (const з of уровень.зарядки) {
-    const c = центр(з), п = 0.5 + 0.5 * Math.sin(now / 300);
+    const c = центрИзо(з), п = 0.5 + 0.5 * Math.sin(now / 300);
     ctx.globalAlpha = вкл ? 1 : 0.45;
     ctx.fillStyle = `rgba(${АКЦЕНТ_RGB},${0.1 + 0.16 * п})`; ctx.beginPath(); ctx.arc(c.x, c.y, CELL * 0.64, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#ffd23f'; скругл(c.x - 14 * u, c.y - 14 * u, 28 * u, 28 * u, 6 * u); ctx.fill();
@@ -1930,7 +1930,7 @@ function рисоватьЗарядки(now) {
 function рисоватьСтанки(now) {
   const u = CELL / 40;
   for (const с of уровень.станки || []) {
-    const c = центр(с);
+    const c = центрИзо(с);
     ctx.save(); ctx.strokeStyle = '#1b1b1e'; ctx.lineWidth = 3 * u; ctx.setLineDash([7 * u, 5 * u]); ctx.lineDashOffset = -now / 70;
     скругл(c.x - 19 * u, c.y - 19 * u, 38 * u, 38 * u, 8 * u); ctx.stroke(); ctx.restore();
     ctx.fillStyle = '#1b1b1e'; ctx.beginPath(); ctx.arc(c.x + 15 * u, c.y - 15 * u, 8 * u, 0, Math.PI * 2); ctx.fill();
@@ -1941,7 +1941,7 @@ function рисоватьСтанки(now) {
 function рисоватьМастерские(now) {
   const u = CELL / 40;
   for (const м of уровень.мастерские || []) {
-    const c = центр(м);
+    const c = центрИзо(м);
     ctx.fillStyle = '#7fd0ff'; скругл(c.x - 15 * u, c.y - 15 * u, 30 * u, 30 * u, 5 * u); ctx.fill();
     ctx.strokeStyle = '#1b1b1e'; ctx.lineWidth = 2.5 * u; ctx.stroke();
     ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(-Math.PI / 4);
@@ -1973,6 +1973,7 @@ function рисовать(now, тМ, фазы, агенты) {
   for (let x = 0; x <= W; x++) { ctx.moveTo(x * CELL + .5, 0); ctx.lineTo(x * CELL + .5, H * CELL); }
   for (let y = 0; y <= H; y++) { ctx.moveTo(0, y * CELL + .5); ctx.lineTo(W * CELL, y * CELL + .5); }
   ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
 
   // следы муравьёв
   const текБот = бот();
@@ -1982,19 +1983,19 @@ function рисовать(now, тМ, фазы, агенты) {
     for (let i = 0; i < W * H; i++) {
       let m = 0; for (const τ of П) if (τ[i] > m) m = τ[i];
       const a = Math.pow(Math.max(0, m - 1) / (максимум - 1 + 0.001), 0.6) * 0.65;
-      if (a > 0.04 && !СТ[i]) { ctx.fillStyle = `rgba(110,255,150,${a})`; ctx.fillRect((i % W) * CELL, ((i / W) | 0) * CELL, CELL, CELL); }
+      if (a > 0.04 && !СТ[i]) { const x = i % W, y = (i / W) | 0; контурКлеткиИзо(x, y); ctx.fillStyle = `rgba(110,255,150,${a})`; ctx.fill(); }
     }
   }
 
   for (const з of L.зоны) {
-    const c = центр(з);
+    const c = центрИзо(з);
     ctx.strokeStyle = ЦВЕТА.зона; ctx.lineWidth = 2 * u; ctx.beginPath(); ctx.arc(c.x, c.y, 15 * u, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = шрифт('600', 11); ctx.fillText(з.риск + '%', c.x, c.y);
   }
 
   if (путьПоказ && путьПоказ.length > 1) {
     ctx.strokeStyle = ЦВЕТА.путь; ctx.lineWidth = 3 * u; ctx.globalAlpha = забег ? 0.4 : 0.9; ctx.beginPath();
-    путьПоказ.forEach((к, i) => { const c = центр(к); i ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y); });
+    путьПоказ.forEach((к, i) => { const c = центрИзо(к); i ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y); });
     ctx.stroke(); ctx.globalAlpha = 1;
   }
 
@@ -2003,19 +2004,19 @@ function рисовать(now, тМ, фазы, агенты) {
   существа.forEach((e, j) => {
     if (e.тип === 'светофор') { рисоватьСветофор(e, поз[j].x >= 0); return; }
     if (поз[j].x < 0) return;
-    const p = центр(поз[j]);
+    const p = центрИзо(поз[j]);
     if (e.тип === 'вещь') {
       ctx.fillStyle = ЦВЕТА.вещь; ctx.strokeStyle = '#1b1b1e'; ctx.lineWidth = 1.5;
       ctx.fillRect(p.x - 7 * u, p.y - 7 * u, 14 * u, 14 * u); ctx.strokeRect(p.x - 7 * u, p.y - 7 * u, 14 * u, 14 * u);
       ctx.beginPath(); ctx.moveTo(p.x - 7 * u, p.y); ctx.lineTo(p.x + 7 * u, p.y); ctx.stroke();
       return;
     }
-    const a = центр(e.рел[0]), b2 = центр(e.рел[e.рел.length - 1]);
+    const a = центрИзо(e.рел[0]), b2 = центрИзо(e.рел[e.рел.length - 1]);
     ctx.strokeStyle = `rgba(${препRgb},0.55)`; ctx.lineWidth = 2 * u; ctx.setLineDash([5 * u, 5 * u]);
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b2.x, b2.y); ctx.stroke(); ctx.setLineDash([]);
     if (e.чужой) {
       const сл = позСущ(e, тМ + 1, фазы[j] || 0), тек = поз[j];
-      if (сл.x !== тек.x || сл.y !== тек.y) e._угол = Math.atan2(сл.y - тек.y, сл.x - тек.x);
+      if (сл.x !== тек.x || сл.y !== тек.y) { const dx = сл.x - тек.x, dy = сл.y - тек.y; e._угол = Math.atan2((dx + dy) / 4, (dx - dy) / 2); }
       ctx.strokeStyle = `rgba(${препRgb},0.35)`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y, CELL * 0.75, 0, Math.PI * 2); ctx.stroke();
       рисоватьРобота(тек, '#c9a0ff', 0, -1, e._угол || 0);
       return;
@@ -2029,7 +2030,7 @@ function рисовать(now, тМ, фазы, агенты) {
 
   // задачи: склад (квадрат) и станок (круг) одного цвета и с одним номером
   L.задачи.forEach((з, i) => {
-    const цв = ЦВЕТА_ЗАДАЧ[i % ЦВЕТА_ЗАДАЧ.length], a = центр(з.из), b2 = центр(з.в);
+    const цв = ЦВЕТА_ЗАДАЧ[i % ЦВЕТА_ЗАДАЧ.length], a = центрИзо(з.из), b2 = центрИзо(з.в);
     ctx.fillStyle = цв; скругл(a.x - 14 * u, a.y - 14 * u, 28 * u, 28 * u, 4 * u); ctx.fill();
     ctx.strokeStyle = '#1b1b1e'; ctx.lineWidth = 2.5 * u; ctx.strokeRect(a.x - 8 * u, a.y - 8 * u, 16 * u, 16 * u);
     ctx.fillStyle = '#1b1b1e'; ctx.font = шрифт('700', 13); ctx.fillText(String(i + 1), a.x, a.y + 1);
@@ -2038,7 +2039,7 @@ function рисовать(now, тМ, фазы, агенты) {
     ctx.fillStyle = '#1b1b1e'; ctx.fillText(String(i + 1), b2.x, b2.y + 1);
   });
   рисоватьСтанки(now); рисоватьМастерские(now); рисоватьЗарядки(now);
-  { const c = центр(L.старт);        // база
+  { const c = центрИзо(L.старт);        // база
     ctx.fillStyle = ЦВЕТА.старт; скругл(c.x - 15 * u, c.y - 15 * u, 30 * u, 30 * u, 5 * u); ctx.fill();
     ctx.fillStyle = '#10261a'; ctx.beginPath(); ctx.moveTo(c.x - 4 * u, c.y - 7 * u); ctx.lineTo(c.x + 7 * u, c.y); ctx.lineTo(c.x - 4 * u, c.y + 7 * u); ctx.closePath(); ctx.fill(); }
 
@@ -2050,12 +2051,12 @@ function рисовать(now, тМ, фазы, агенты) {
     if (!хозяин.взгляд) хозяин.взгляд = [];
     const св = хозяин.взгляд[i] || (хозяин.взгляд[i] = { угол: 0 });
     const к0 = а.кадр, к1 = а.след || к0, др = а.дробь || 0;
-    if (к1.x !== к0.x || к1.y !== к0.y) св.угол = Math.atan2(к1.y - к0.y, к1.x - к0.x);
+    if (к1.x !== к0.x || к1.y !== к0.y) { const dx = к1.x - к0.x, dy = к1.y - к0.y; св.угол = Math.atan2((dx + dy) / 4, (dx - dy) / 2); }
     const пз = { x: к0.x + (к1.x - к0.x) * др, y: к0.y + (к1.y - к0.y) * др };
     рисоватьРобота(пз, цвет, к0.с, к0.н, св.угол);
     if ((L.батарея | 0) > 0 && !а.эвак) {                       // полоска заряда над роботом
       const доля = Math.max(0, Math.min(1, ((к0.з ?? L.батарея) + ((к1.з ?? к0.з ?? L.батарея) - (к0.з ?? L.батарея)) * др) / L.батарея));
-      const c = центр(пз), w = 26 * u, hh = 5 * u, bx = c.x - w / 2, by = c.y - 24 * u;
+      const c = центрИзо(пз), w = 26 * u, hh = 5 * u, bx = c.x - w / 2, by = c.y - 24 * u;
       ctx.fillStyle = '#1b1b1e'; ctx.fillRect(bx - 1.5, by - 1.5, w + 3, hh + 3);
       ctx.fillStyle = доля > 0.5 ? '#4ccf7a' : доля > 0.25 ? '#ffd23f' : '#ff4a3a'; ctx.fillRect(bx, by, w * доля, hh);
     }
@@ -2064,15 +2065,14 @@ function рисовать(now, тМ, фазы, агенты) {
   // подсказки редактора
   if (редактор && проект.тек > 0) {   // «калька»: стены нижнего этажа еле видны
     const Н = проект.этажи[проект.тек - 1]; ctx.strokeStyle = 'rgba(122,168,255,.3)'; ctx.lineWidth = 1.5;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Н.стена[y][x] && !уровень.стена[y][x]) ctx.strokeRect(x * CELL + 4, y * CELL + 4, CELL - 8, CELL - 8);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Н.стена[y][x] && !уровень.стена[y][x]) { контурКлеткиИзо(x, y, 4 * u); ctx.stroke(); }
   }
   for (const т of уровень.переходы || []) {
-    const x = т.x * CELL, y = т.y * CELL, u = CELL / 40;
-    ctx.fillStyle = '#1d2a47'; ctx.fillRect(x + 3 * u, y + 3 * u, CELL - 6 * u, CELL - 6 * u);
-    ctx.strokeStyle = '#7aa8ff'; ctx.lineWidth = 2; ctx.strokeRect(x + 3 * u, y + 3 * u, CELL - 6 * u, CELL - 6 * u);
-    ctx.lineWidth = 1.5; ctx.beginPath(); for (let k = 1; k < 5; k++) { const yy = y + (3 + k * 6.8) * u; ctx.moveTo(x + 6 * u, yy); ctx.lineTo(x + CELL - 6 * u, yy); } ctx.stroke();
+    const c = центрИзо(т), u = CELL / 40;
+    контурКлеткиИзо(т.x, т.y, 3 * u); ctx.fillStyle = '#1d2a47'; ctx.fill();
+    контурКлеткиИзо(т.x, т.y, 3 * u); ctx.strokeStyle = '#7aa8ff'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#e4eeff'; ctx.font = шрифт(700, 18); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(т.на > 0 ? '▲' : '▼', x + CELL / 2, y + CELL / 2); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(т.на > 0 ? '▲' : '▼', c.x, c.y); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
   if (редактор) {
     if (лентаЧерн && лентаЧерн.length) { ctx.globalAlpha = 0.75; рисоватьЛенту({ рел: лентаЧерн, v: оп.лентаV }, now); ctx.globalAlpha = 1; }
@@ -2082,7 +2082,7 @@ function рисовать(now, тМ, фазы, агенты) {
       else ctx.strokeRect(наведение.x * CELL + 2, наведение.y * CELL + 2, CELL - 4, CELL - 4);
     }
     if (ожидаетA) {
-      const c = центр(ожидаетA);
+      const c = центрИзо(ожидаетA);
       ctx.strokeStyle = ЦВЕТА.препятствие; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c.x, c.y, 16 * u, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = ЦВЕТА.препятствие; ctx.font = шрифт('700', 12); ctx.fillText('A', c.x, c.y);
     }

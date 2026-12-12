@@ -679,7 +679,7 @@
     <div class="stage">
       <div id="viewport"><div id="world"><canvas id="c" width="1024" height="640"></canvas><div id="ghost" hidden></div></div></div>
       <div id="floors" role="group" aria-label="Этажи"><div id="floors-list"></div><button id="fl-add" type="button" title="Добавить этаж сверху" aria-label="Добавить этаж">+</button><button id="fl-del" type="button" title="Удалить текущий этаж" aria-label="Удалить этаж">−</button></div>
-      <div id="zoom-hud" role="group" aria-label="Масштаб"><button id="z-out" aria-label="Отдалить">−</button><output id="zoom-val">100 %</output><button id="z-in" aria-label="Приблизить">+</button><button id="z-fit" aria-label="Показать весь уровень" title="Показать весь уровень (Home)">⌂</button></div>
+      <div id="zoom-hud" role="group" aria-label="Масштаб"><button id="z-out" aria-label="Отдалить">−</button><output id="zoom-val">100 %</output><button id="z-in" aria-label="Приблизить">+</button><button id="z-fit" aria-label="Показать весь уровень" title="Показать весь уровень (Home)">⌂</button><button id="cam-left" aria-label="Повернуть камеру влево" title="Повернуть камеру влево">↶</button><button id="cam-right" aria-label="Повернуть камеру вправо" title="Повернуть камеру вправо">↷</button><button id="cam-reset" aria-label="Сбросить ракурс" title="Сбросить ракурс">◇</button></div>
 
       <div id="editor" class="panel win" hidden role="dialog" aria-label="Редактор уровня">
         <div id="winedit-head" class="win-head"><span>РЕДАКТОР УРОВНЯ</span><button id="winedit-close" class="win-close" aria-label="Закрыть">×</button></div>
@@ -1058,8 +1058,9 @@ const кэшПланов = new Map();
 
 function задатьРазмер(w, h) {
   W = w; H = h; CELL = W <= 32 ? Math.min(40, Math.floor(1040 / W)) : 32;
-  cv.width = Math.ceil((W + H) * CELL / 2);
-  cv.height = Math.ceil((W + H) * CELL / 4 + 16 * CELL / 40);
+  const diagonal = Math.hypot(W, H);
+  cv.width = Math.ceil(Math.SQRT1_2 * diagonal * CELL + 1.4 * CELL);
+  cv.height = Math.ceil(0.41 * diagonal * CELL + CELL);
   if (typeof подогнатьХолст === 'function' && !держатьВид) подогнатьХолст();
 }
 let держатьВид = false;   // при росте карты кистью вид не должен прыгать
@@ -1802,13 +1803,21 @@ function скругл(x, y, w, h, r) {
   ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
+const камера2D = { угол: Math.PI / 4, наклон: Math.SQRT1_8 };
 const центр = к => ({ x: к.x * CELL + CELL / 2, y: к.y * CELL + CELL / 2 });
-const центрИзо = к => ({ x: (к.x - к.y) * CELL / 2 + H * CELL / 2, y: (к.x + к.y + 1) * CELL / 4 });
-function контурКлеткиИзо(x, y, inset = 0) {
-  const c = центрИзо({ x, y });
-  ctx.beginPath(); ctx.moveTo(c.x, c.y - CELL / 4 + inset);
-  ctx.lineTo(c.x + CELL / 2 - inset, c.y); ctx.lineTo(c.x, c.y + CELL / 4 - inset);
-  ctx.lineTo(c.x - CELL / 2 + inset, c.y); ctx.closePath();
+function матрицаИзо() {
+  const c=Math.cos(камера2D.угол),s=Math.sin(камера2D.угол);
+  const a=Math.SQRT1_2*c,cc=-Math.SQRT1_2*s,b=камера2D.наклон*s,d=камера2D.наклон*c;
+  const xs=[0,a*W,cc*H,a*W+cc*H],ys=[0,b*W,d*H,b*W+d*H];
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  return {a,b,c:cc,d,e:(cv.width-(maxX-minX)*CELL)/2-minX*CELL,f:(cv.height-(maxY-minY)*CELL)/2-minY*CELL,det:a*d-b*cc};
+}
+function точкаИзо(x,y){const m=матрицаИзо();return{x:(m.a*x+m.c*y)*CELL+m.e,y:(m.b*x+m.d*y)*CELL+m.f};}
+const центрИзо=к=>точкаИзо(к.x+.5,к.y+.5);
+function контурКлеткиИзо(x,y,inset=0){
+  const q=Math.max(0,Math.min(CELL*.45,inset))/CELL;
+  const pts=[[x+q,y+q],[x+1-q,y+q],[x+1-q,y+1-q],[x+q,y+1-q]].map(p=>точкаИзо(p[0],p[1]));
+  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i].x,pts[i].y);ctx.closePath();
 }
 const шрифт = (в, п) => `${в} ${Math.max(8, Math.round(п * CELL / 40))}px "IBM Plex Mono", monospace`;
 
@@ -2002,7 +2011,8 @@ function рисовать(now, тМ, фазы, агенты) {
   const L = уровень, u = CELL / 40;
   const зонаRgb = hexRgb(ЦВЕТА.зона), медлRgb = hexRgb(ЦВЕТА.замедление), препRgb = hexRgb(ЦВЕТА.препятствие), лентаRgb = hexRgb(ЦВЕТА.лента);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
-  ctx.transform(0.5, 0.25, -0.5, 0.25, H * CELL / 2, 0);
+  const camera = матрицаИзо();
+  ctx.transform(camera.a, camera.b, camera.c, camera.d, camera.e, camera.f);
   ctx.setLineDash([]); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = ЦВЕТА.пол; ctx.fillRect(0, 0, W * CELL, H * CELL);
 
@@ -2211,11 +2221,10 @@ function закончитьЛенту() {
   сообщить('Конвейер добавлен.'); изменён();
 }
 const внутриКарты = к => к.x >= 0 && к.y >= 0 && к.x < W && к.y < H;
-function клеткаПод(e) {   // обратное преобразование курсора из изометрической проекции
-  const r = $('viewport').getBoundingClientRect();
-  const sx = (e.clientX - r.left - вид.x) / вид.k, sy = (e.clientY - r.top - вид.y) / вид.k;
-  const dx = (sx - H * CELL / 2) * 2 / CELL, sum = sy * 4 / CELL - 1;
-  return { x: Math.floor((sum + dx) / 2), y: Math.floor((sum - dx) / 2) };
+function клеткаПод(e) {
+  const r=$('viewport').getBoundingClientRect(),sx=(e.clientX-r.left-вид.x)/вид.k,sy=(e.clientY-r.top-вид.y)/вид.k,m=матрицаИзо();
+  const px=(sx-m.e)/CELL,py=(sy-m.f)/CELL;
+  return{x:Math.floor((px*m.d-py*m.c)/m.det),y:Math.floor((py*m.a-px*m.b)/m.det)};
 }
 // ---- этажи ----
 function обновитьЭтажи() {
@@ -4112,31 +4121,39 @@ $('viewport').addEventListener('wheel', e => {
 }, { passive: false });
 { // перетаскивание и щипок двумя пальцами
   const v = $('viewport'), точки = new Map();
-  let тащу = null, щип = null;
+  let тащу = null, щип = null, вращаю = null;
   v.addEventListener('pointerdown', e => {
     точки.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const двигать = e.button === 1 || (e.button === 0 && (e.altKey || !редактор)) || точки.size > 1;
+    const orbit = e.button === 0 && e.altKey;
+    const двигать = e.button === 1 || orbit || (e.button === 0 && !редактор) || точки.size > 1;
     if (!двигать) return;
     e.preventDefault(); e.stopPropagation();                 // редактор не должен рисовать, пока двигаем
     v.setPointerCapture(e.pointerId); v.classList.add('тащу');
-    if (точки.size === 2) { const [a, b] = [...точки.values()]; щип = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; тащу = null; }
+    if (orbit) { вращаю = { id: e.pointerId }; тащу = null; щип = null; }
+    else if (точки.size === 2) { const [a, b] = [...точки.values()]; щип = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1 }; тащу = null; }
     else тащу = { id: e.pointerId };
   }, true);
   v.addEventListener('pointermove', e => {
     const p = точки.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (щип && точки.size === 2) {
+    if (вращаю && вращаю.id === e.pointerId) {
+      камера2D.угол += dx * .008;
+      камера2D.наклон = Math.max(.28, Math.min(.40, камера2D.наклон - dy * .0015));
+    } else if (щип && точки.size === 2) {
       const [a, b] = [...точки.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1, r = v.getBoundingClientRect();
       масштаб(d / щип.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); щип.d = d;
     } else if (тащу && тащу.id === e.pointerId) { вид.x += dx; вид.y += dy; вид.вручную = true; применитьВид(); }
   });
-  const конец = e => { точки.delete(e.pointerId); if (точки.size < 2) щип = null; if (тащу && тащу.id === e.pointerId) тащу = null; if (!точки.size) v.classList.remove('тащу'); };
+  const конец = e => { точки.delete(e.pointerId); if (точки.size < 2) щип = null; if (тащу && тащу.id === e.pointerId) тащу = null; if (вращаю && вращаю.id === e.pointerId) вращаю = null; if (!точки.size) v.classList.remove('тащу'); };
   v.addEventListener('pointerup', конец); v.addEventListener('pointercancel', конец);
 }
 const центрВида = () => { const r = $('viewport').getBoundingClientRect(); return [r.width / 2, r.height / 2]; };
 $('z-in').onclick = () => масштаб(1.25, ...центрВида());
 $('z-out').onclick = () => масштаб(0.8, ...центрВида());
 $('z-fit').onclick = подогнатьХолст;
+$('cam-left').onclick=()=>{камера2D.угол-=Math.PI/8;};
+$('cam-right').onclick=()=>{камера2D.угол+=Math.PI/8;};
+$('cam-reset').onclick=()=>{камера2D.угол=Math.PI/4;камера2D.наклон=Math.SQRT1_8;};
 $('fl-add').onclick = () => { const F = добавитьЭтаж(); if (F) перейтиНаЭтаж(проект.этажи.length - 1); };
 $('fl-del').onclick = удалитьЭтаж;
 addEventListener('resize', () => { if (!вид.вручную) вписать(); });

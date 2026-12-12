@@ -1794,7 +1794,7 @@ const заглушкаВзгляда = {};   // куда смотрит робо
 // Конвейер: сплошная лента вдоль пути, с бортами, роликами и стрелками, которые бегут по ходу. Углы скруглены.
 function рисоватьЛенту(б, now) {
   const р = б.рел; if (!р || !р.length) return;
-  const u = CELL / 40, ц = р.map(центрИзо), n = ц.length;
+  const u = CELL / 40, ц = р.map(центр), n = ц.length;
   const путь = () => { ctx.beginPath(); ц.forEach((c, i) => (i ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y))); if (n === 1) ctx.lineTo(ц[0].x + 0.01, ц[0].y); };
   const фаза = (now / (НАСТР.мсТакт * 2)) * б.v;
   ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -3751,13 +3751,9 @@ function засчитать(ключ) {
 // --- буквы названия: T это молоток ---
 const МОЛОТ_SVG = '<svg viewBox="0 0 40 56" aria-hidden="true"><defs><linearGradient id="мг" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e8f2"/><stop offset=".55" stop-color="#9ea8bd"/><stop offset="1" stop-color="#6b7488"/></linearGradient><linearGradient id="мр" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a5a2a"/><stop offset=".5" stop-color="#d49a58"/><stop offset="1" stop-color="#7a4b1c"/></linearGradient></defs><rect x="15.5" y="14" width="9" height="40" rx="3" fill="url(#мр)" stroke="#4a2c0c" stroke-width="1.5"/><path d="M15.5 40h9M15.5 44h9M15.5 48h9" stroke="#4a2c0c" stroke-width="1" opacity=".6"/><path d="M3 4h28l6 6v8H3z" fill="url(#мг)" stroke="#3a4152" stroke-width="2" stroke-linejoin="round"/><path d="M6 7h22" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/></svg>';
 function построитьЛоготип() {
-  const лого = document.querySelector('.logo'), текст = 'OPTIMIZITIO';
-  лого.setAttribute('aria-label', текст); лого.textContent = '';
-  [...текст].forEach((ч, i) => {
-    const s = document.createElement('span'); s.className = 'глиф'; s.setAttribute('aria-hidden', 'true');
-    if (i === 2) { s.classList.add('молот'); s.innerHTML = МОЛОТ_SVG; } else s.textContent = ч;
-    лого.append(s);
-  });
+  const лого = document.querySelector('.logo');
+  лого.textContent = 'OPTIMIZITIO';
+  лого.setAttribute('aria-label', 'OPTIMIZITIO');
 }
 
 // --- отвинчивание: зажми кнопку или букву, она открутится и полетит, как в космосе; её можно бросать ---
@@ -4332,7 +4328,6 @@ requestAnimationFrame(кадр);
 загрузитьВосстание(); тикРычага(); применитьПалитруВосстания();
 построитьЛоготип();
 обновитьМеткуРежима();
-requestAnimationFrame(цикДеталей);
 загрузитьЗвук();
 try {
   if (!localStorage.getItem('optimizitio-тихий-старт-v1')) {

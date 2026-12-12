@@ -578,6 +578,36 @@
     #screen-title .menu-btn { min-height: 54px; }
   }
 
+
+  /* 3D factory inspection viewport */
+  #view3d[hidden] { display:none !important; }
+  #view3d:not([hidden]) { position:fixed; inset:58px 10px 10px; z-index:45; overflow:hidden; background:#10171e;
+    border:1px solid #53616d; box-shadow:0 18px 70px rgba(0,0,0,.68),0 0 0 1px rgba(232,121,50,.42); }
+  #view3d-bar { position:absolute; z-index:2; left:0; right:0; top:0; min-height:48px; display:flex; align-items:center;
+    flex-wrap:wrap; gap:7px; padding:8px 10px; background:rgba(22,30,38,.96); border-bottom:1px solid #46515c; }
+  #view3d-bar strong { color:#e87932; font:700 .8rem var(--font-mono); letter-spacing:.12em; margin-right:6px; }
+  #view3d-bar button, #view3d-bar select, #view3d-bar .v3d-upload { min-height:32px; border:1px solid #596774; border-radius:4px;
+    background:#29343e; color:#d9dee2; padding:5px 10px; font:600 .78rem var(--font-body); cursor:pointer; }
+  #view3d-bar button:hover, #view3d-bar .v3d-upload:hover { border-color:#e87932; color:#fff; }
+  #view3d-bar button[aria-pressed="true"] { background:#e87932; color:#171b1f; border-color:#e87932; }
+  #view3d-bar select { max-width:150px; }
+  #view3d-bar .v3d-upload { display:inline-flex; align-items:center; gap:6px; }
+  #view3d-bar input[type="file"] { display:none; }
+  #view3d-bar .v3d-scale { display:flex; align-items:center; gap:5px; color:#aeb9c1; font: .72rem var(--font-mono); }
+  #view3d-bar input[type="range"] { width:82px; accent-color:#e87932; }
+  #view3d-canvas { position:absolute; inset:48px 0 32px; width:100%; height:calc(100% - 80px); display:block; touch-action:none; cursor:grab; }
+  #view3d-canvas:active { cursor:grabbing; }
+  #view3d-help { position:absolute; z-index:2; bottom:0; left:0; right:0; min-height:32px; padding:8px 12px;
+    color:#aab6be; background:rgba(18,25,32,.92); border-top:1px solid #46515c; font: .7rem var(--font-mono); }
+  #view3d-status { color:#8fc4ae; margin-left:auto; font: .7rem var(--font-mono); max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  @media(max-width:850px) {
+    #view3d:not([hidden]) { inset:56px 4px 4px; }
+    #view3d-bar { gap:5px; padding:6px; }
+    #view3d-bar strong { width:100%; }
+    #view3d-status { max-width:100%; margin-left:0; }
+    #view3d-bar select { max-width:110px; }
+  }
+
 </style>
 </head>
 <body>
@@ -614,6 +644,7 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9 16.5h6"/></svg></button>
     <button id="btn-edit" class="icon" aria-pressed="false" aria-label="Редактор уровня" title="Редактор уровня (E)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg></button>
+    <button id="btn-3d" class="icon" type="button" aria-label="3D-просмотр завода" title="3D-просмотр и загрузка моделей">3D</button>
     <button id="btn-sound" class="icon" aria-pressed="true" aria-label="Музыка" title="Музыка (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></button>
     <button id="btn-panel" class="icon" aria-pressed="true" aria-label="Боковая панель (N)" title="Боковая панель (N)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14"/></svg></button>
@@ -623,6 +654,26 @@
     <button id="btn-gear" class="icon" aria-label="Настройки" title="Настройки (S)">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
+
+  <section id="view3d" hidden aria-label="Трёхмерный просмотр завода">
+    <div id="view3d-bar">
+      <strong>3D / ПРОСМОТР ЗАВОДА</strong>
+      <label class="v3d-upload">＋ Загрузить модель<input id="model-upload" type="file" accept=".obj,.glb" multiple></label>
+      <select id="model-select" aria-label="Выбрать загруженную модель"><option value="">Модели не загружены</option></select>
+      <button id="model-place-mode" type="button" aria-pressed="false">Размещение: выкл.</button>
+      <span class="v3d-scale">Масштаб модели <input id="model-scale" type="range" min="0.25" max="4" step="0.25" value="1"><output id="model-scale-out">1×</output></span>
+      <button id="model-remove-last" type="button">Убрать последнюю</button>
+      <select id="view3d-floor" aria-label="Отображаемые этажи"><option value="all">Все этажи</option></select>
+      <button id="view3d-iso" type="button">Изометрия</button>
+      <button id="view3d-top" type="button">Сверху</button>
+      <button id="view3d-side" type="button">Сбоку</button>
+      <button id="view3d-fit" type="button">Вписать</button>
+      <button id="view3d-close" type="button" aria-label="Закрыть 3D-просмотр">✕</button>
+      <span id="view3d-status" role="status">Перетащи мышь, чтобы вращать камеру.</span>
+    </div>
+    <canvas id="view3d-canvas" aria-label="Трёхмерная сцена завода"></canvas>
+    <div id="view3d-help">ЛКМ + движение — вращение камеры · Колесо — приближение · Включи «Размещение», затем щёлкни по полу, чтобы поставить модель.</div>
+  </section>
 
   <div class="layout">
     <div class="stage">
@@ -4343,6 +4394,349 @@ if (!сохранённый) сохранённый = снять();
 $('screen-title').hidden = false; $('screen-game').hidden = true;
 фонСтоп();
 try { вписать(); } catch (e) {}
+
+
+// ---------- 3D: просмотр завода, импорт OBJ/GLB и расстановка моделей ----------
+(function подключитьПросмотр3D() {
+  const panel = $('view3d'), canvas = $('view3d-canvas'), g = canvas.getContext('2d');
+  const status = $('view3d-status'), modelSelect = $('model-select'), floorSelect = $('view3d-floor');
+  const placeButton = $('model-place-mode'), scaleInput = $('model-scale'), scaleOutput = $('model-scale-out');
+  const FLOOR_GAP = 3.15, MODEL_DB = 'optimizitio-model-library-v1', MODEL_STORE = 'models';
+  let opened = false, frame = 0, placing = false, drag = null;
+  let yaw = -0.78, pitch = 0.72, distance = 46, target = { x:16, y:0.6, z:10 };
+  let library = [], instances = [], selectedModel = '', dbPromise = null, lastSize = '';
+  const say = t => { status.textContent = t; };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const add3 = (a,b) => [a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+  const sub3 = (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+  const mul3 = (a,k) => [a[0]*k,a[1]*k,a[2]*k];
+  const dot3 = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross3 = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const norm3 = a => { const d=Math.hypot(a[0],a[1],a[2])||1; return [a[0]/d,a[1]/d,a[2]/d]; };
+  function openDB() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve,reject) => {
+      if (!window.indexedDB) { reject(new Error('Локальное хранилище моделей недоступно')); return; }
+      const req = indexedDB.open(MODEL_DB,1);
+      req.onupgradeneeded = () => { const db=req.result; if(!db.objectStoreNames.contains(MODEL_STORE)) db.createObjectStore(MODEL_STORE,{keyPath:'id'}); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('Не удалось открыть хранилище моделей'));
+    });
+    return dbPromise;
+  }
+  async function saveModel(model) {
+    const db = await openDB();
+    return new Promise((resolve,reject) => {
+      const tx=db.transaction(MODEL_STORE,'readwrite'); tx.objectStore(MODEL_STORE).put(model);
+      tx.oncomplete=resolve; tx.onerror=()=>reject(tx.error || new Error('Не удалось сохранить модель'));
+    });
+  }
+  async function loadModels() {
+    try {
+      const db=await openDB();
+      const rows=await new Promise((resolve,reject)=>{const q=db.transaction(MODEL_STORE,'readonly').objectStore(MODEL_STORE).getAll();q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error);});
+      library=rows.filter(m=>m && m.id && Array.isArray(m.triangles));
+      refreshModelSelect();
+      const saved=JSON.parse(localStorage.getItem('optimizitio-3d-placements-v1')||'[]');
+      instances=saved.filter(p=>library.some(m=>m.id===p.modelId) && Number.isFinite(p.x) && Number.isFinite(p.z));
+      if(library.length) say('Моделей в библиотеке: '+library.length+'. Они сохранены на этом компьютере.');
+    } catch(e) { say('Модели можно загружать в текущем сеансе; локальное хранилище недоступно.'); }
+  }
+  function savePlacements() {
+    try { localStorage.setItem('optimizitio-3d-placements-v1',JSON.stringify(instances)); }
+    catch(e) { say('Расстановка пока не сохранена: превышен лимит локального хранилища.'); }
+  }
+  function refreshModelSelect() {
+    const old=selectedModel; modelSelect.textContent='';
+    if(!library.length) { const o=document.createElement('option');o.value='';o.textContent='Модели не загружены';modelSelect.append(o);selectedModel='';return; }
+    for(const m of library) { const o=document.createElement('option');o.value=m.id;o.textContent=m.name;modelSelect.append(o); }
+    selectedModel=library.some(m=>m.id===old)?old:library[0].id; modelSelect.value=selectedModel;
+  }
+  function rgbColor(hex) {
+    if(Array.isArray(hex)) return 'rgb('+hex.map(v=>Math.round(clamp(v,0,1)*255)).join(',')+')';
+    return hex || '#8c9aa5';
+  }
+  function normalizeTriangles(tris) {
+    if(!tris.length) throw new Error('В файле не найдена геометрия треугольников.');
+    if(tris.length>60000) throw new Error('Слишком много полигонов (лимит 60 000 треугольников).');
+    const mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity];
+    for(const tri of tris) for(const p of tri.v) for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],p[k]);mx[k]=Math.max(mx[k],p[k]);}
+    const maxDim=Math.max(mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2],0.0001),f=1.25/maxDim,cx=(mn[0]+mx[0])/2,cz=(mn[2]+mx[2])/2;
+    return tris.map(t=>({v:t.v.map(p=>[(p[0]-cx)*f,(p[1]-mn[1])*f,(p[2]-cz)*f]),color:t.color||'#91a3b2'}));
+  }
+  function parseOBJ(text) {
+    const vertices=[],tris=[];
+    for(const raw of text.split(/\r?\n/)) {
+      const line=raw.trim(); if(!line||line[0]==='#') continue;
+      const p=line.split(/\s+/);
+      if(p[0]==='v' && p.length>=4) vertices.push([Number(p[1]),Number(p[2]),Number(p[3])]);
+      else if(p[0]==='f' && p.length>=4) {
+        const ids=p.slice(1).map(token=>{const n=parseInt(token.split('/')[0],10);return n<0?vertices.length+n:n-1;});
+        for(let i=1;i<ids.length-1;i++) {
+          const ix=[ids[0],ids[i],ids[i+1]];
+          if(ix.every(n=>Number.isInteger(n)&&n>=0&&n<vertices.length)) tris.push({v:ix.map(n=>vertices[n]),color:'#91a3b2'});
+          if(tris.length>60000) throw new Error('Модель слишком сложная: больше 60 000 треугольников.');
+        }
+      }
+    }
+    return normalizeTriangles(tris);
+  }
+  function parseGLB(buffer) {
+    const dv=new DataView(buffer);
+    if(dv.byteLength<20||dv.getUint32(0,true)!==0x46546c67) throw new Error('Файл не является GLB.');
+    if(dv.getUint32(4,true)!==2) throw new Error('Поддерживается GLB версии 2.');
+    let offset=12,doc=null,bin=null;
+    while(offset+8<=dv.byteLength) {
+      const len=dv.getUint32(offset,true),type=dv.getUint32(offset+4,true);offset+=8;
+      if(offset+len>dv.byteLength) throw new Error('Повреждён GLB: неверная длина блока.');
+      if(type===0x4e4f534a) doc=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,offset,len)).trim());
+      else if(type===0x004e4942) bin=buffer.slice(offset,offset+len);
+      offset+=len;
+    }
+    if(!doc||!bin) throw new Error('В GLB отсутствует JSON или BIN-блок.');
+    if(doc.buffers && doc.buffers[0] && doc.buffers[0].uri) throw new Error('Этот GLB ссылается на внешний файл буфера. Экспортируй модель как GLB с данными внутри файла.');
+    const data=new DataView(bin), component={5120:[1,'getInt8'],5121:[1,'getUint8'],5122:[2,'getInt16'],5123:[2,'getUint16'],5125:[4,'getUint32'],5126:[4,'getFloat32']};
+    const sizes={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT2:4,MAT3:9,MAT4:16};
+    function accessor(i) {
+      const a=doc.accessors[i],v=doc.bufferViews[a.bufferView],c=component[a.componentType],n=sizes[a.type];
+      if(!a||!v||!c||!n||a.sparse) throw new Error('GLB содержит неподдерживаемый тип accessor.');
+      const stride=v.byteStride||c[0]*n,start=(v.byteOffset||0)+(a.byteOffset||0),out=[];
+      for(let r=0;r<a.count;r++) {
+        const row=[];for(let j=0;j<n;j++){const pos=start+r*stride+j*c[0];row.push(c[0]===1?data[c[1]](pos):data[c[1]](pos,true));}
+        out.push(row);
+      }
+      return out;
+    }
+    const identity=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+    function multiply(a,b) {
+      const o=new Array(16).fill(0);
+      for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];
+      return o;
+    }
+    function localMatrix(n) {
+      if(n.matrix) return n.matrix.slice();
+      const t=n.translation||[0,0,0],q=n.rotation||[0,0,0,1],sc=n.scale||[1,1,1],x=q[0],y=q[1],z=q[2],w=q[3];
+      const xx=x*x,yy=y*y,zz=z*z,xy=x*y,xz=x*z,yz=y*z,wx=w*x,wy=w*y,wz=w*z;
+      return [
+        (1-2*(yy+zz))*sc[0],(2*(xy+wz))*sc[0],(2*(xz-wy))*sc[0],0,
+        (2*(xy-wz))*sc[1],(1-2*(xx+zz))*sc[1],(2*(yz+wx))*sc[1],0,
+        (2*(xz+wy))*sc[2],(2*(yz-wx))*sc[2],(1-2*(xx+yy))*sc[2],0,
+        t[0],t[1],t[2],1
+      ];
+    }
+    function point(m,p) {
+      const x=p[0],y=p[1],z=p[2];
+      return [m[0]*x+m[4]*y+m[8]*z+m[12],m[1]*x+m[5]*y+m[9]*z+m[13],m[2]*x+m[6]*y+m[10]*z+m[14]];
+    }
+    const tris=[];
+    function addMesh(meshIndex,matrix) {
+      const mesh=doc.meshes[meshIndex];if(!mesh)return;
+      for(const prim of mesh.primitives||[]) {
+        if(prim.attributes.POSITION===undefined) continue;
+        const pos=accessor(prim.attributes.POSITION),idx=prim.indices===undefined?pos.map((_,i)=>[i])[0]:null;
+        let ids;
+        if(prim.indices!==undefined) ids=accessor(prim.indices).map(v=>v[0]);
+        else ids=pos.map((_,i)=>i);
+        const mat=(doc.materials||[])[prim.material]||{},factor=(mat.pbrMetallicRoughness||{}).baseColorFactor||[0.57,0.64,0.7,1];
+        const color='rgb('+factor.slice(0,3).map(v=>Math.round(clamp(v,0,1)*255)).join(',')+')';
+        const mode=prim.mode===undefined?4:prim.mode,faces=[];
+        if(mode===4){for(let i=0;i+2<ids.length;i+=3)faces.push([ids[i],ids[i+1],ids[i+2]]);}
+        else if(mode===5){for(let i=0;i+2<ids.length;i++)faces.push(i%2?[ids[i+1],ids[i],ids[i+2]]:[ids[i],ids[i+1],ids[i+2]]);}
+        else if(mode===6){for(let i=1;i+1<ids.length;i++)faces.push([ids[0],ids[i],ids[i+1]]);}
+        for(const f of faces) {
+          if(f.some(i=>!pos[i])) continue;
+          tris.push({v:f.map(i=>point(matrix,pos[i].slice(0,3))),color});
+          if(tris.length>60000) throw new Error('Модель слишком сложная: больше 60 000 треугольников.');
+        }
+      }
+    }
+    if(doc.nodes && doc.nodes.length) {
+      const roots=(doc.scenes||[])[doc.scene||0];
+      const rootIds=roots&&roots.nodes?roots.nodes:doc.nodes.map((n,i)=>i).filter(i=>!doc.nodes.some(x=>(x.children||[]).includes(i)));
+      const walk=(id,parent,depth)=>{if(depth>32)return;const n=doc.nodes[id];if(!n)return;const world=multiply(parent,localMatrix(n));if(n.mesh!==undefined)addMesh(n.mesh,world);for(const child of n.children||[])walk(child,world,depth+1);};
+      for(const id of rootIds)walk(id,identity(),0);
+    } else for(let i=0;i<(doc.meshes||[]).length;i++) addMesh(i,identity());
+    return normalizeTriangles(tris);
+  }
+  async function importFiles(files) {
+    for(const file of files) {
+      try {
+        if(file.size>30*1024*1024) throw new Error('Размер файла превышает 30 МБ.');
+        const ext=file.name.toLowerCase().split('.').pop(),buffer=await file.arrayBuffer();
+        let triangles;
+        if(ext==='obj') triangles=parseOBJ(new TextDecoder().decode(buffer));
+        else if(ext==='glb') triangles=parseGLB(buffer);
+        else throw new Error('Поддерживаются только .OBJ и .GLB. Для glTF выбери экспорт GLB.');
+        const model={id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:file.name,triangles};
+        library.push(model);selectedModel=model.id;refreshModelSelect();
+        try { await saveModel(model);say('Импортирована '+file.name+' ('+triangles.length+' треугольников).'); }
+        catch(e) { say('Модель добавлена до закрытия приложения; IndexedDB не сохранил её.'); }
+      } catch(e) { say(file.name+': '+(e.message||'ошибка импорта')); }
+    }
+  }
+  function updateFloorSelect() {
+    const count=проект.этажи.length, wanted=floorSelect.value||'all';
+    if(floorSelect.options.length===count+1) return;
+    floorSelect.textContent='';const all=document.createElement('option');all.value='all';all.textContent='Все этажи';floorSelect.append(all);
+    for(let i=0;i<count;i++){const o=document.createElement('option');o.value=String(i);o.textContent='Этаж '+(i+1);floorSelect.append(o);}
+    floorSelect.value=wanted==='all'||Number(wanted)<count?wanted:'all';
+  }
+  function getCamera(w,h) {
+    const cam=[target.x+Math.sin(yaw)*Math.cos(pitch)*distance,target.y+Math.sin(pitch)*distance,target.z+Math.cos(yaw)*Math.cos(pitch)*distance];
+    const forward=norm3(sub3([target.x,target.y,target.z],cam)),right=norm3(cross3(forward,[0,1,0])),up=norm3(cross3(right,forward));
+    return {cam,forward,right,up,focal:Math.min(w,h)*0.95};
+  }
+  function project(p,C,w,h) {
+    const q=sub3(p,C.cam),z=dot3(q,C.forward);
+    if(z<0.12) return null;
+    return {x:w/2+dot3(q,C.right)*C.focal/z,y:h/2-dot3(q,C.up)*C.focal/z,z};
+  }
+  function colorShade(color,factor) {
+    const m=/^#([0-9a-f]{6})$/i.exec(color||'');
+    if(!m)return color||'#8a9aa7';
+    const n=parseInt(m[1],16),r=clamp(Math.round(((n>>16)&255)*factor),0,255),gg=clamp(Math.round(((n>>8)&255)*factor),0,255),b=clamp(Math.round((n&255)*factor),0,255);
+    return 'rgb('+r+','+gg+','+b+')';
+  }
+  function render(now) {
+    if(!opened)return;
+    const rect=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),w=Math.max(1,Math.floor(rect.width*dpr)),h=Math.max(1,Math.floor(rect.height*dpr));
+    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;lastSize=w+'x'+h;}
+    g.setTransform(dpr,0,0,dpr,0,0);
+    const cw=rect.width,ch=rect.height;
+    const grad=g.createLinearGradient(0,0,0,ch);grad.addColorStop(0,'#1c2833');grad.addColorStop(1,'#0d1319');g.fillStyle=grad;g.fillRect(0,0,cw,ch);
+    updateFloorSelect();
+    const all=floorSelect.value==='all',only=all?-1:Number(floorSelect.value),levels=проект.этажи;
+    const maxY=(all?Math.max(1,levels.length):1)*FLOOR_GAP;
+    const C=getCamera(cw,ch),faces=[],lines=[];
+    const poly=(verts,color)=>{const pp=verts.map(p=>project(p,C,cw,ch));if(pp.some(p=>!p))return;faces.push({p:pp,z:pp.reduce((s,p)=>s+p.z,0)/pp.length,color});};
+    const line=(a,b,color,width)=>{const p=project(a,C,cw,ch),q=project(b,C,cw,ch);if(p&&q)lines.push({p,q,color,width:width||1,depth:(p.z+q.z)/2});};
+    const box=(cx,cy,cz,sx,sy,sz,color,rotation)=>{
+      const co=Math.cos(rotation||0),si=Math.sin(rotation||0),point=(x,y,z)=>[cx+x*co+z*si,cy+y,cz-x*si+z*co];
+      const x=sx/2,y=sy/2,z=sz/2;
+      const v={
+        a:point(-x,-y,-z),b:point(x,-y,-z),c:point(x,-y,z),d:point(-x,-y,z),
+        e:point(-x,y,-z),f:point(x,y,-z),h:point(x,y,z),i:point(-x,y,z)
+      };
+      poly([v.e,v.f,v.h,v.i],colorShade(color,1.2));
+      poly([v.d,v.c,v.h,v.i],colorShade(color,.78));
+      poly([v.b,v.c,v.h,v.f],colorShade(color,.92));
+      poly([v.a,v.d,v.i,v.e],colorShade(color,.63));
+      poly([v.a,v.b,v.f,v.e],colorShade(color,.75));
+      poly([v.a,v.b,v.c,v.d],colorShade(color,.55));
+    };
+    const floors=levels.map((L,i)=>({L,i,base:all?i*FLOOR_GAP:0})).filter(v=>all||v.i===only);
+    const W0=levels[0].w,H0=levels[0].h;
+    for(const f of floors) {
+      const L=f.L,y=f.base;
+      box(W0/2,y-.12,H0/2,W0+.6,.22,H0+.6,'#303b44',0);
+      for(let x=0;x<=W0;x++) line([x,y+.006,0],[x,y+.006,H0],'rgba(174,190,201,.15)',.7);
+      for(let z=0;z<=H0;z++) line([0,y+.006,z],[W0,y+.006,z],'rgba(174,190,201,.15)',.7);
+      for(let yy=0;yy<L.h;yy++) for(let xx=0;xx<L.w;xx++) {
+        if(L.стена[yy]&&L.стена[yy][xx]) box(xx+.5,y+1.12,yy+.5,.98,2.24,.98,'#65737e',0);
+      }
+      for(const b of L.ленты||[]) {
+        let path=[];try{path=путьЛенты(b);}catch(e){}
+        if(path.length>1) for(const p of path) box(p.x+.5,y+.09,p.y+.5,.72,.16,.58,'#477f83',0);
+      }
+      for(const z of L.зоны||[]) box(z.x+.5,y+.12,z.y+.5,.82,.22,.82,'#a85e3a',0);
+      for(const p of L.препятствия||[]) box((p.x1+p.x2)/2+.5,y+.45,(p.y1+p.y2)/2+.5,.62,.9,.62,'#92704a',0);
+      for(const gate of L.ворота||[]) box(gate.x+.5,y+.7,gate.y+.5,.15,1.4,.15,'#299c8d',0);
+      for(const light of L.светофоры||[]) box(light.x+.5,y+.95,light.y+.5,.18,1.9,.18,'#cf5649',0);
+      for(const z of L.сбои||[]) box(z.x+.5,y+.17,z.y+.5,.7,.34,.7,'#8e5bb6',0);
+      for(const z of L.зарядки||[]) box(z.x+.5,y+.13,z.y+.5,.75,.26,.75,'#c6a63e',0);
+      for(const m of L.станки||[]) box(m.x+.5,y+.55,m.y+.5,.78,1.1,.78,'#6d8b99',0);
+      for(const m of L.мастерские||[]) box(m.x+.5,y+.5,m.y+.5,.82,1,.82,'#4e8daf',0);
+      for(const task of L.задачи||[]) {
+        box(task.из.x+.5,y+.36,task.из.y+.5,.64,.72,.64,'#d59b49',0);
+        box(task.в.x+.5,y+.2,task.в.y+.5,.58,.4,.58,'#4e9a80',0);
+      }
+      box(L.старт.x+.5,y+.28,L.старт.y+.5,.75,.56,.75,'#4c9b83',0);
+      for(const tr of L.переходы||[]) {
+        for(let k=0;k<6;k++) box(tr.x+.5,y+.1+k*.34,tr.y+.15+k*.12,.72,.12,.18,'#9b8b65',0);
+      }
+      if(f.i===проект.тек) {
+        if(забег&&забег.рез&&забег.рез.агенты) {
+          const tick=Math.max(0,Math.floor((now-забег.старт)/(НАСТР.мсТакт*(забег.скорость||1))));
+          for(const a of забег.рез.агенты) {
+            const idx=clamp(tick-(a.смещение||0),0,a.кадры.length-1),k0=a.кадры[idx],k1=a.кадры[Math.min(idx+1,a.кадры.length-1)];
+            if(!k0)continue;const frac=tick<забег.итого?((now-забег.старт)/(НАСТР.мсТакт*(забег.скорость||1))-tick):0;
+            const x=k0.x+(k1.x-k0.x)*clamp(frac,0,1),z=k0.y+(k1.y-k0.y)*clamp(frac,0,1);
+            box(x+.5,y+.34,z+.5,.58,.42,.58,a.эвак?'#d9b85c':'#d9dee2',0);
+            box(x+.5,y+.67,z+.5,.42,.22,.38,'#26343d',0);
+          }
+        } else box(L.старт.x+.5,y+.34,L.старт.y+.5,.58,.42,.58,'#d9dee2',0);
+      }
+    }
+    for(const inst of instances) {
+      const m=library.find(x=>x.id===inst.modelId);if(!m)continue;
+      const f=all?inst.floor===undefined?проект.тек:inst.floor:only;
+      if(!all&&f!==only)continue;
+      const base=all?f*FLOOR_GAP:0,scale=inst.scale||1;
+      for(const tri of m.triangles) {
+        const v=tri.v.map(p=>[inst.x+p[0]*scale,base+p[1]*scale,inst.z+p[2]*scale]);
+        poly(v,rgbColor(tri.color));
+      }
+    }
+    lines.sort((a,b)=>b.depth-a.depth);
+    for(const l of lines){g.strokeStyle=l.color;g.lineWidth=l.width;g.beginPath();g.moveTo(l.p.x,l.p.y);g.lineTo(l.q.x,l.q.y);g.stroke();}
+    faces.sort((a,b)=>b.z-a.z);
+    for(const f of faces){g.beginPath();g.moveTo(f.p[0].x,f.p[0].y);for(let i=1;i<f.p.length;i++)g.lineTo(f.p[i].x,f.p[i].y);g.closePath();g.fillStyle=f.color;g.fill();g.strokeStyle='rgba(8,12,16,.22)';g.lineWidth=.55;g.stroke();}
+    g.fillStyle='rgba(232,121,50,.85)';g.font='600 11px Consolas, monospace';g.fillText(all?'ВСЕ ЭТАЖИ':'ЭТАЖ '+(only+1),14,ch-14);
+  }
+  function fit3D() {
+    const n=проект.этажи.length,W0=проект.этажи[0].w,H0=проект.этажи[0].h;
+    target={x:W0/2,y:(n-1)*FLOOR_GAP/2+.5,z:H0/2};distance=Math.max(W0,H0,n*FLOOR_GAP)*1.75+5;
+    yaw=-.78;pitch=.72;
+  }
+  function startFrame() { if(!opened)return;render(performance.now());frame=requestAnimationFrame(startFrame); }
+  function openView() {
+    if(opened)return;opened=true;panel.hidden=false;updateFloorSelect();fit3D();refreshModelSelect();startFrame();
+    say('ЛКМ — вращение. Колесо — масштаб. Загрузи OBJ или GLB.');
+  }
+  function closeView() { opened=false;panel.hidden=true;if(frame)cancelAnimationFrame(frame);frame=0; }
+  function groundPoint(clientX,clientY,planeY) {
+    const r=canvas.getBoundingClientRect(),w=r.width,h=r.height,C=getCamera(w,h);
+    const nx=(clientX-r.left-w/2)/C.focal,ny=-(clientY-r.top-h/2)/C.focal;
+    const dir=norm3(add3(C.forward,add3(mul3(C.right,nx),mul3(C.up,ny))));
+    if(Math.abs(dir[1])<.0001)return null;
+    const t=(planeY-C.cam[1])/dir[1];if(t<0)return null;
+    const p=add3(C.cam,mul3(dir,t));return {x:p[0],z:p[2]};
+  }
+  $('btn-3d').onclick=openView;
+  $('view3d-close').onclick=closeView;
+  $('view3d-iso').onclick=()=>{yaw=-.78;pitch=.72;};
+  $('view3d-top').onclick=()=>{yaw=0;pitch=1.46;};
+  $('view3d-side').onclick=()=>{yaw=.15;pitch=.18;};
+  $('view3d-fit').onclick=fit3D;
+  modelSelect.onchange=()=>{selectedModel=modelSelect.value;};
+  floorSelect.onchange=()=>{say(floorSelect.value==='all'?'Показаны все этажи.':'Показан этаж '+(Number(floorSelect.value)+1)+'.');};
+  scaleInput.oninput=()=>{scaleOutput.textContent=scaleInput.value+'×';};
+  placeButton.onclick=()=>{placing=!placing;placeButton.setAttribute('aria-pressed',String(placing));placeButton.textContent=placing?'Размещение: вкл.':'Размещение: выкл.';say(placing?'Щёлкни по поверхности этажа, чтобы поставить выбранную модель.':'Перетаскивай мышь для вращения камеры.');};
+  $('model-remove-last').onclick=()=>{if(!instances.length){say('На карте пока нет загруженных моделей.');return;}instances.pop();savePlacements();say('Последняя модель убрана.');};
+  $('model-upload').onchange=async e=>{const files=Array.from(e.target.files||[]);if(files.length)await importFiles(files);e.target.value='';};
+  canvas.addEventListener('contextmenu',e=>e.preventDefault());
+  canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.lastX,dy=e.clientY-drag.lastY;
+    if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>4)drag.moved=true;
+    yaw-=dx*.008;pitch=clamp(pitch+dy*.006,.12,1.5);drag.lastX=e.clientX;drag.lastY=e.clientY;
+  });
+  const pointerEnd=e=>{
+    if(!drag||drag.id!==e.pointerId)return;const was=drag;drag=null;
+    if(placing&&!was.moved&&selectedModel) {
+      const pos=groundPoint(e.clientX,e.clientY,проект.тек*FLOOR_GAP);
+      if(pos&&pos.x>=0&&pos.z>=0&&pos.x<проект.этажи[0].w&&pos.z<проект.этажи[0].h) {
+        instances.push({modelId:selectedModel,x:pos.x,z:pos.z,floor:проект.тек,scale:Number(scaleInput.value)||1});savePlacements();
+        say('Модель размещена на этаже '+(проект.тек+1)+'.');
+      } else say('Щёлкни внутри границ этажа.');
+    } else if(placing&&!selectedModel)say('Сначала загрузи и выбери модель.');
+  };
+  canvas.addEventListener('pointerup',pointerEnd);canvas.addEventListener('pointercancel',e=>{if(drag&&drag.id===e.pointerId)drag=null;});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();distance=clamp(distance*Math.exp(e.deltaY*.001),4,260);},{passive:false});
+  window.addEventListener('resize',()=>{lastSize='';});
+  loadModels();
+})();
+
 </script>
 </body>
 </html>

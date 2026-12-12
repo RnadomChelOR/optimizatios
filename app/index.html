@@ -302,12 +302,8 @@
   /* ===== Бесконечное 2D-пространство как в Блендере: карту можно двигать и приближать, поверх неё плавают окна ===== */
   #screen-game:not([hidden]) { position: fixed; inset: 0; z-index: 5; display: block; background: var(--bg); overflow: hidden; }
   #screen-game .layout, #screen-game .stage { display: block; position: absolute; inset: 0; padding: 0; margin: 0; }
-  #viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; --gs: 40px; --gx: 0px; --gy: 0px;
-              background-color: var(--bg);
-              background-image: linear-gradient(rgba(255,255,255,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.1) 1px, transparent 1px),
-                                linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
-              background-size: calc(var(--gs) * 5) calc(var(--gs) * 5), calc(var(--gs) * 5) calc(var(--gs) * 5), var(--gs) var(--gs), var(--gs) var(--gs);
-              background-position: var(--gx) var(--gy); }
+  #viewport { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab;
+              background: radial-gradient(ellipse at 50% 40%, #2a333b 0%, var(--bg) 72%); }
   #viewport.тащу { cursor: grabbing; }
   #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
   #world canvas { display: block; width: auto; max-width: none; margin: 0; border-radius: 0; border: 0; cursor: grab; box-shadow: 0 0 0 2px var(--accent-dark), 0 24px 70px rgba(0,0,0,.65); }
@@ -2078,8 +2074,8 @@ function рисовать(now, тМ, фазы, агенты) {
     if (лентаЧерн && лентаЧерн.length) { ctx.globalAlpha = 0.75; рисоватьЛенту({ рел: лентаЧерн, v: оп.лентаV }, now); ctx.globalAlpha = 1; }
     if (наведение) {
       ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
-      if (инструмент === 'зона' || инструмент === 'сбой') { for (const к of клеткиЗоны(инструмент === 'зона' ? { размер: оп.размер, риск: оп.риск, спад: оп.спад } : { размер: оп.сбРазмер, риск: оп.сбШанс, спад: оп.сбСпад })) ctx.strokeRect((наведение.x + к.dx) * CELL + 2, (наведение.y + к.dy) * CELL + 2, CELL - 4, CELL - 4); }
-      else ctx.strokeRect(наведение.x * CELL + 2, наведение.y * CELL + 2, CELL - 4, CELL - 4);
+      if (инструмент === 'зона' || инструмент === 'сбой') { for (const к of клеткиЗоны(инструмент === 'зона' ? { размер: оп.размер, риск: оп.риск, спад: оп.спад } : { размер: оп.сбРазмер, риск: оп.сбШанс, спад: оп.сбСпад })) { контурКлеткиИзо(наведение.x + к.dx, наведение.y + к.dy, 2 * u); ctx.stroke(); } }
+      else { контурКлеткиИзо(наведение.x, наведение.y, 2 * u); ctx.stroke(); }
     }
     if (ожидаетA) {
       const c = центрИзо(ожидаетA);

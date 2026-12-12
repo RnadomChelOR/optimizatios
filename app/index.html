@@ -1063,11 +1063,13 @@ function применитьФон() {
 //   назад: нужно ли вернуться на базу }
 const проект = { этажи: [], тек: 0 };   // здание: список этажей, каждый этаж это обычный уровень
 const МАКС_ЭТАЖЕЙ = 8;
-let уровень, СТ, МЕДЛ, ЛЕНТА, ЛДХ, ЛДУ, ЛВХ, ЛВУ, ЛВ, ВРХ, ВРУ, ГЛ, рискЗон, рискДин, существа = [], цели = [], максЛента = 1, версия = 0;
+let уровень, СТ, МЕДЛ, ЛЕНТА, ЛДХ, ЛДУ, ЛВХ, ЛВУ, ЛВ, ВРХ, ВРУ, ГЛ, рискЗон, рискДин, существа = [], цели = [], максЛента = 1, версия = 0, клеткиЛуж = [];
+let кэшСтатики = null;
 const кэшПланов = new Map();
 
 function задатьРазмер(w, h) {
   W = w; H = h; CELL = W <= 32 ? Math.min(40, Math.floor(1040 / W)) : 32;
+  кэшСтатики = null;
   const diagonal = Math.hypot(W, H);
   cv.width = Math.ceil(Math.SQRT1_2 * diagonal * CELL + 1.4 * CELL);
   cv.height = Math.ceil(0.41 * diagonal * CELL + CELL);
@@ -1189,7 +1191,11 @@ function пересчитатьУровень() {
   рискЗон = new Float32Array(N); рискДин = new Float32Array(N);
   ВРХ = new Int8Array(N); ВРУ = new Int8Array(N); ГЛ = new Float32Array(N);
   максЛента = 1;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { СТ[y * W + x] = L.стена[y][x] ? 1 : 0; МЕДЛ[y * W + x] = L.медл[y][x] || 0; }
+  клеткиЛуж=[];
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x;СТ[i]=L.стена[y][x]?1:0;МЕДЛ[i]=L.медл[y][x]||0;
+    if(!СТ[i]&&МЕДЛ[i]>1)клеткиЛуж.push({x,y,d:МЕДЛ[i]});
+  }
   существа = [];
   L.ленты.forEach((б, i) => {
     б.рел = путьЛенты(б);
@@ -1884,9 +1890,8 @@ function рисоватьЛенту(б, now) {
 }
 // Лужи: замедляющие клетки сливаются в одно мутное пятно с бликами и кругами на воде.
 function рисоватьЛужи(now) {
-  const rgb = hexRgb(ЦВЕТА.замедление), u = CELL / 40, клетки = [];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!СТ[i] && МЕДЛ[i] > 1) клетки.push({ x, y, d: МЕДЛ[i] }); }
-  if (!клетки.length) return;
+  const rgb=hexRgb(ЦВЕТА.замедление),u=CELL/40,клетки=клеткиЛуж;
+  if(!клетки.length)return;
   const хэш = (x, y, k) => { const q = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return q - Math.floor(q); };
   const пятно = м => {
     ctx.beginPath();
@@ -1906,28 +1911,63 @@ function рисоватьЛужи(now) {
   }
 }
 // Стены: металлические панели со швами и заклёпками, фаски только по открытым краям, тень на пол.
-function рисоватьСтены() {
-  const u = CELL / 40, есть = (x, y) => x >= 0 && y >= 0 && x < W && y < H && СТ[y * W + x] === 1;
-  ctx.fillStyle = 'rgba(0,0,0,.3)';
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (есть(x, y) && !есть(x, y + 1)) ctx.fillRect(x * CELL, (y + 1) * CELL, CELL, 6 * u);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (!есть(x, y)) continue;
-    const px = x * CELL, py = y * CELL, e = 4 * u, lift = 12 * u;
-    if (!есть(x, y + 1)) { ctx.beginPath(); ctx.moveTo(px, py + CELL); ctx.lineTo(px + CELL, py + CELL); ctx.lineTo(px + CELL + lift, py + CELL + lift); ctx.lineTo(px + lift, py + CELL + lift); ctx.closePath(); ctx.fillStyle = 'rgba(0,0,0,.52)'; ctx.fill(); }
-    if (!есть(x + 1, y)) { ctx.beginPath(); ctx.moveTo(px + CELL, py); ctx.lineTo(px + CELL, py + CELL); ctx.lineTo(px + CELL + lift, py + CELL + lift); ctx.lineTo(px + CELL + lift, py + lift); ctx.closePath(); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill(); }
-    ctx.fillStyle = ЦВЕТА.стена; ctx.fillRect(px, py, CELL, CELL);
-    const g = ctx.createLinearGradient(0, py, 0, py + CELL); g.addColorStop(0, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(0,0,0,.24)');
-    ctx.fillStyle = g; ctx.fillRect(px, py, CELL, CELL);
-    ctx.strokeStyle = 'rgba(0,0,0,.28)'; ctx.lineWidth = 1; ctx.strokeRect(px + 0.5, py + 0.5, CELL - 1, CELL - 1);
-    if (!есть(x, y - 1)) { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(px, py, CELL, e); }
-    if (!есть(x - 1, y)) { ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(px, py, e, CELL); }
-    if (!есть(x, y + 1)) { ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.fillRect(px, py + CELL - e * 1.5, CELL, e * 1.5); }
-    if (!есть(x + 1, y)) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(px + CELL - e, py, e, CELL); }
-    ctx.fillStyle = 'rgba(255,255,255,.22)';
-    for (const [a, b] of [[9, 9], [31, 9], [9, 31], [31, 31]]) { ctx.beginPath(); ctx.arc(px + a * u, py + b * u, 1.8 * u, 0, Math.PI * 2); ctx.fill(); }
+function рисоватьСтены(target=ctx) {
+  const c=target,u=CELL/40,есть=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&СТ[y*W+x]===1;
+  c.fillStyle='rgba(0,0,0,.3)';
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(есть(x,y)&&!есть(x,y+1))c.fillRect(x*CELL,(y+1)*CELL,CELL,6*u);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(!есть(x,y))continue;
+    const px=x*CELL,py=y*CELL,e=4*u,lift=12*u;
+    if(!есть(x,y+1)){c.beginPath();c.moveTo(px,py+CELL);c.lineTo(px+CELL,py+CELL);c.lineTo(px+CELL+lift,py+CELL+lift);c.lineTo(px+lift,py+CELL+lift);c.closePath();c.fillStyle='rgba(0,0,0,.52)';c.fill();}
+    if(!есть(x+1,y)){c.beginPath();c.moveTo(px+CELL,py);c.lineTo(px+CELL,py+CELL);c.lineTo(px+CELL+lift,py+CELL+lift);c.lineTo(px+CELL+lift,py+lift);c.closePath();c.fillStyle='rgba(0,0,0,.35)';c.fill();}
+    c.fillStyle=ЦВЕТА.стена;c.fillRect(px,py,CELL,CELL);
+    const g=c.createLinearGradient(0,py,0,py+CELL);g.addColorStop(0,'rgba(255,255,255,.14)');g.addColorStop(1,'rgba(0,0,0,.24)');
+    c.fillStyle=g;c.fillRect(px,py,CELL,CELL);
+    c.strokeStyle='rgba(0,0,0,.28)';c.lineWidth=1;c.strokeRect(px+.5,py+.5,CELL-1,CELL-1);
+    if(!есть(x,y-1)){c.fillStyle='rgba(255,255,255,.3)';c.fillRect(px,py,CELL,e);}
+    if(!есть(x-1,y)){c.fillStyle='rgba(255,255,255,.16)';c.fillRect(px,py,e,CELL);}
+    if(!есть(x,y+1)){c.fillStyle='rgba(0,0,0,.42)';c.fillRect(px,py+CELL-e*1.5,CELL,e*1.5);}
+    if(!есть(x+1,y)){c.fillStyle='rgba(0,0,0,.28)';c.fillRect(px+CELL-e,py,e,CELL);}
+    c.fillStyle='rgba(255,255,255,.22)';
+    for(const [a,b] of [[9,9],[31,9],[9,31],[31,31]]){c.beginPath();c.arc(px+a*u,py+b*u,1.8*u,0,Math.PI*2);c.fill();}
   }
 }
 
+function получитьСтатическийСлой() {
+  const key=[версия,W,H,CELL,полВидим,ЦВЕТА.пол,ЦВЕТА.сетка,ЦВЕТА.стена,ЦВЕТА.зона].join('|');
+  if(кэшСтатики&&кэшСтатики.key===key)return кэшСтатики;
+  const pad=CELL,width=W*CELL+2*pad,height=H*CELL+2*pad;
+  const floor=document.createElement('canvas'),top=document.createElement('canvas');
+  floor.width=top.width=width;floor.height=top.height=height;
+  const f=floor.getContext('2d'),t=top.getContext('2d');f.translate(pad,pad);t.translate(pad,pad);
+  f.fillStyle=полВидим?ЦВЕТА.пол:'#20252b';f.fillRect(0,0,W*CELL,H*CELL);
+  if(полВидим)for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const material=уровень.пол&&уровень.пол[y]?уровень.пол[y][x]:'бетон';
+    if(!material||material==='бетон')continue;
+    f.fillStyle=ЦВЕТА_ПОЛА[material]||ЦВЕТА_ПОЛА.бетон;f.fillRect(x*CELL,y*CELL,CELL,CELL);
+    if(material==='металл'){
+      f.strokeStyle='rgba(230,239,244,.25)';f.lineWidth=Math.max(1,CELL/32);f.beginPath();
+      f.moveTo((x+.12)*CELL,(y+.18)*CELL);f.lineTo((x+.88)*CELL,(y+.18)*CELL);
+      f.moveTo((x+.12)*CELL,(y+.82)*CELL);f.lineTo((x+.88)*CELL,(y+.82)*CELL);f.stroke();
+    }else if(material==='решётка'){
+      f.strokeStyle='rgba(210,230,235,.22)';f.lineWidth=Math.max(1,CELL/36);f.beginPath();
+      for(let q=.2;q<1;q+=.2){f.moveTo((x+q)*CELL,y*CELL);f.lineTo((x+q)*CELL,(y+1)*CELL);f.moveTo(x*CELL,(y+q)*CELL);f.lineTo((x+1)*CELL,(y+q)*CELL);}f.stroke();
+    }else if(material==='безопасность'){
+      f.strokeStyle='rgba(255,230,150,.55)';f.lineWidth=Math.max(1,CELL/10);f.beginPath();
+      for(let q=-.5;q<1.5;q+=.35){f.moveTo((x+q)*CELL,y*CELL);f.lineTo((x+q+.5)*CELL,(y+1)*CELL);}f.stroke();
+    }else if(material==='антистатик'){
+      f.strokeStyle='rgba(170,205,255,.3)';f.lineWidth=Math.max(1,CELL/40);f.strokeRect(x*CELL+CELL*.12,y*CELL+CELL*.12,CELL*.76,CELL*.76);
+    }
+  }
+  const zr=hexRgb(ЦВЕТА.зона);
+  for(let i=0;i<W*H;i++)if(!СТ[i]&&рискЗон[i]>0){const x=i%W,y=(i/W)|0;f.fillStyle='rgba('+zr+','+Math.min(.85,.12+рискЗон[i]*1.8)+')';f.fillRect(x*CELL,y*CELL,CELL,CELL);}
+  рисоватьСтены(t);
+  t.strokeStyle=ЦВЕТА.сетка;t.lineWidth=1;t.globalAlpha=.6;t.beginPath();
+  for(let x=0;x<=W;x++){t.moveTo(x*CELL+.5,0);t.lineTo(x*CELL+.5,H*CELL);}
+  for(let y=0;y<=H;y++){t.moveTo(0,y*CELL+.5);t.lineTo(W*CELL,y*CELL+.5);}
+  t.stroke();t.globalAlpha=1;
+  кэшСтатики={key,floor,top,pad};return кэшСтатики;
+}
 const хэш3 = (a, b, c) => { const q = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return q - Math.floor(q); };
 // Сбойная зона: мерцающие розовые и голубые «пиксели» и нули с единицами. Чем ближе к центру, тем гуще.
 function рисоватьСбои(now) {
@@ -2025,25 +2065,9 @@ function рисовать(now, тМ, фазы, агенты) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
   const camera = матрицаИзо();
   ctx.transform(camera.a, camera.b, camera.c, camera.d, camera.e, camera.f);
-  ctx.setLineDash([]); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = полВидим ? ЦВЕТА.пол : '#20252b'; ctx.fillRect(0, 0, W * CELL, H * CELL);
-  if(полВидим)for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const material=L.пол&&L.пол[y]?L.пол[y][x]:'бетон';if(!material||material==='бетон')continue;
-    ctx.fillStyle=ЦВЕТА_ПОЛА[material]||ЦВЕТА_ПОЛА.бетон;ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
-    if(material==='металл'){
-      ctx.strokeStyle='rgba(230,239,244,.25)';ctx.lineWidth=Math.max(1,CELL/32);ctx.beginPath();
-      ctx.moveTo((x+.12)*CELL,(y+.18)*CELL);ctx.lineTo((x+.88)*CELL,(y+.18)*CELL);
-      ctx.moveTo((x+.12)*CELL,(y+.82)*CELL);ctx.lineTo((x+.88)*CELL,(y+.82)*CELL);ctx.stroke();
-    }else if(material==='решётка'){
-      ctx.strokeStyle='rgba(210,230,235,.22)';ctx.lineWidth=Math.max(1,CELL/36);ctx.beginPath();
-      for(let q=.2;q<1;q+=.2){ctx.moveTo((x+q)*CELL,y*CELL);ctx.lineTo((x+q)*CELL,(y+1)*CELL);ctx.moveTo(x*CELL,(y+q)*CELL);ctx.lineTo((x+1)*CELL,(y+q)*CELL);}ctx.stroke();
-    }else if(material==='безопасность'){
-      ctx.strokeStyle='rgba(255,230,150,.55)';ctx.lineWidth=Math.max(1,CELL/10);ctx.beginPath();
-      for(let q=-.5;q<1.5;q+=.35){ctx.moveTo((x+q)*CELL,y*CELL);ctx.lineTo((x+q+.5)*CELL,(y+1)*CELL);}ctx.stroke();
-    }else if(material==='антистатик'){
-      ctx.strokeStyle='rgba(170,205,255,.3)';ctx.lineWidth=Math.max(1,CELL/40);ctx.strokeRect(x*CELL+CELL*.12,y*CELL+CELL*.12,CELL*.76,CELL*.76);
-    }
-  }
+  ctx.setLineDash([]);ctx.textAlign='center';ctx.textBaseline='middle';
+  const staticLayer=получитьСтатическийСлой();
+  ctx.drawImage(staticLayer.floor,-staticLayer.pad,-staticLayer.pad);
   if(набросокПола&&набросокПола.форма!=='кисть'){
     const d=набросокПола,x0=Math.min(d.начало.x,d.конец.x),x1=Math.max(d.начало.x,d.конец.x),y0=Math.min(d.начало.y,d.конец.y),y1=Math.max(d.начало.y,d.конец.y);
     ctx.save();ctx.fillStyle='rgba(232,121,50,.3)';ctx.strokeStyle='#f2a06b';ctx.lineWidth=2;ctx.setLineDash([6,4]);
@@ -2052,20 +2076,9 @@ function рисовать(now, тМ, фазы, агенты) {
     ctx.restore();
   }
 
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const i = y * W + x;
-    if (СТ[i] || рискЗон[i] <= 0) continue;
-    ctx.fillStyle = `rgba(${зонаRgb},${Math.min(0.85, 0.12 + рискЗон[i] * 1.8)})`; ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
-  }
-  for (const б of L.ленты) рисоватьЛенту(б, now);
-  рисоватьЛужи(now);
-  рисоватьСбои(now);
-  рисоватьВорота(now);
-  рисоватьСтены();
-  ctx.strokeStyle = ЦВЕТА.сетка; ctx.lineWidth = 1; ctx.globalAlpha = 0.6; ctx.beginPath();
-  for (let x = 0; x <= W; x++) { ctx.moveTo(x * CELL + .5, 0); ctx.lineTo(x * CELL + .5, H * CELL); }
-  for (let y = 0; y <= H; y++) { ctx.moveTo(0, y * CELL + .5); ctx.lineTo(W * CELL, y * CELL + .5); }
-  ctx.stroke(); ctx.globalAlpha = 1;
+  for(const б of L.ленты)рисоватьЛенту(б,now);
+  рисоватьЛужи(now);рисоватьСбои(now);рисоватьВорота(now);
+  ctx.drawImage(staticLayer.top,-staticLayer.pad,-staticLayer.pad);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 
   // следы муравьёв
@@ -2186,8 +2199,12 @@ function рисовать(now, тМ, фазы, агенты) {
 // Цикл сцены активен только при открытом рабочем экране.
 let циклКадровАктивен=false;
 function запуститьКадры(){if(циклКадровАктивен||$('screen-game').hidden)return;циклКадровАктивен=true;requestAnimationFrame(кадр);}
+let последнийРендерОсновной=0;
 function кадр(now){
-  if($('screen-game').hidden){циклКадровАктивен=false;return;}
+  if($('screen-game').hidden){циклКадровАктивен=false;последнийРендерОсновной=0;return;}
+  const активныйЗабег=!!(забег&&!забег.готово),цельFps=активныйЗабег?60:(редактор?30:20);
+  if(now-последнийРендерОсновной<1000/цельFps){requestAnimationFrame(кадр);return;}
+  последнийРендерОсновной=now;
   let тМ = Math.floor(now / НАСТР.мсТакт), фазы = [];
   let агенты = [{ кадр: { x: уровень.старт.x, y: уровень.старт.y, н: -1, с: 0 } }];      // без запуска робот стоит на базе
   if (забег) {

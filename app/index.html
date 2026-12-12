@@ -896,7 +896,8 @@
     <tr><td><kbd>M</kbd></td><td>Музыка вкл/выкл</td></tr>
     <tr><td><kbd>?</kbd> <kbd>H</kbd> <kbd>F1</kbd></td><td>Это окно</td></tr>
     <tr><td><kbd>Колесо</kbd></td><td>Приблизить / отдалить</td></tr>
-    <tr><td><kbd>СКМ</kbd> <kbd>Alt</kbd>+ЛКМ</td><td>Двигать пространство (вне редактора тащи левой кнопкой). В редакторе рисуй за краем карты: она вырастет</td></tr>
+    <tr><td><kbd>Alt</kbd>+ЛКМ</td><td>Вращать 2.5D-камеру. <kbd>СКМ</kbd> — сдвиг сцены. Стрелки — перемещение обзора</td></tr>
+    <tr><td><kbd>Shift</kbd> + стрелки</td><td>Быстро перемещать обзор</td></tr>
     <tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>Этаж ниже / выше</td></tr>
     <tr><td><kbd>Home</kbd> <kbd>C</kbd></td><td>Показать весь уровень</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Закрыть окна</td></tr>
@@ -2480,7 +2481,12 @@ vp.addEventListener('pointermove', e => {
   if (вне && нажата && инструмент !== 'ластик' && e.buttons !== 2 && (рисуем || (лентаЧерн && инструмент === 'лента'))) { const н = расширить(к); if (н) { к = н; вне = false; } }
   наведение = вне ? null : к; наведениеВне = вне ? к : null;
   const g = $('ghost'); g.hidden = !наведениеВне || инструмент === 'ластик';
-  if (!g.hidden) { const cx = (к.x - к.y) * CELL / 2 + H * CELL / 2, cy = (к.x + к.y + 1) * CELL / 4; g.style.left = (cx - CELL / 2) + 'px'; g.style.top = (cy - CELL / 4) + 'px'; g.style.width = CELL + 'px'; g.style.height = CELL / 2 + 'px'; }
+  if(!g.hidden){
+    const m=матрицаИзо(),pts=[[к.x,к.y],[к.x+1,к.y],[к.x+1,к.y+1],[к.x,к.y+1]].map(([x,y])=>({x:(m.a*x+m.c*y)*CELL+m.e,y:(m.b*x+m.d*y)*CELL+m.f}));
+    const minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y));
+    g.style.left=minX+'px';g.style.top=minY+'px';g.style.width=(maxX-minX)+'px';g.style.height=(maxY-minY)+'px';
+    g.style.clipPath='polygon('+pts.map(p=>((p.x-minX)/(maxX-minX)*100)+'% '+((p.y-minY)/(maxY-minY)*100)+'%').join(',')+')';
+  }
   if (вне) return;
   if (нажата && лентаЧерн) протянутьЛенту(к);
   if(нажата&&набросокПола){const d=набросокПола,prev={...d.конец};d.конец={...к};if(d.форма==='кисть')кистьПолаОтДо(prev,к,d.материал);return;}
@@ -4219,6 +4225,14 @@ $('z-fit').onclick = подогнатьХолст;
 $('cam-left').onclick=()=>{камера2D.угол-=Math.PI/8;};
 $('cam-right').onclick=()=>{камера2D.угол+=Math.PI/8;};
 $('cam-reset').onclick=()=>{камера2D.угол=Math.PI/4;камера2D.наклон=Math.SQRT1_8;};
+document.addEventListener('keydown',e=>{
+  if($('screen-game').hidden||e.altKey||e.ctrlKey||e.metaKey)return;
+  const tag=e.target&&e.target.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||e.target.isContentEditable)return;
+  const step=e.shiftKey?72:36;let dx=0,dy=0;
+  if(e.code==='ArrowUp')dy=step;else if(e.code==='ArrowDown')dy=-step;
+  else if(e.code==='ArrowLeft')dx=step;else if(e.code==='ArrowRight')dx=-step;
+  if(dx||dy){e.preventDefault();вид.x+=dx;вид.y+=dy;вид.вручную=true;применитьВид();}
+});
 $('fl-add').onclick = () => { const F = добавитьЭтаж(); if (F) перейтиНаЭтаж(проект.этажи.length - 1); };
 $('fl-del').onclick = удалитьЭтаж;
 addEventListener('resize', () => { if (!вид.вручную) вписать(); });
@@ -4434,7 +4448,7 @@ function обновитьСтрока() {
   if ($('screen-game').hidden) { $('statusbar').hidden = true; return; }
   $('statusbar').hidden = false;
   const m = $('sb-msg');
-  if (!m.dataset.врем) m.textContent = редактор ? (ПОДСКАЗКИ[инструмент] || '') : 'Колесо — масштаб · Alt+мышь — сдвиг · E — редактор · Пробел — запуск · F1 — справка';
+  if (!m.dataset.врем) m.textContent = редактор ? (ПОДСКАЗКИ[инструмент] || '') : 'Колесо — масштаб · Alt+ЛКМ — вращение · СКМ — сдвиг · E — редактор · Пробел — запуск · F1 — справка';
   $('sb-xy').innerHTML = курсор ? 'X <b>' + курсор.x + '</b> · Y <b>' + курсор.y + '</b>' : 'X — · Y —';
   $('sb-fl').innerHTML = 'Этаж <b>' + (проект.тек + 1) + '</b>/' + проект.этажи.length;
   $('sb-sz').textContent = W + '×' + H + (редактор ? ' · ' + инструмент : ' · просмотр');

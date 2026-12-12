@@ -4402,7 +4402,7 @@ try { вписать(); } catch (e) {}
   const status = $('view3d-status'), modelSelect = $('model-select'), floorSelect = $('view3d-floor');
   const placeButton = $('model-place-mode'), scaleInput = $('model-scale'), scaleOutput = $('model-scale-out');
   const FLOOR_GAP = 3.15, MODEL_DB = 'optimizitio-model-library-v1', MODEL_STORE = 'models';
-  let opened = false, frame = 0, placing = false, drag = null;
+  let opened = false, frame = 0, lastFrame = 0, placing = false, drag = null;
   let yaw = -0.78, pitch = 0.72, distance = 46, target = { x:16, y:0.6, z:10 };
   let library = [], instances = [], selectedModel = '', dbPromise = null, lastSize = '';
   const say = t => { status.textContent = t; };
@@ -4606,7 +4606,6 @@ try { вписать(); } catch (e) {}
     const grad=g.createLinearGradient(0,0,0,ch);grad.addColorStop(0,'#1c2833');grad.addColorStop(1,'#0d1319');g.fillStyle=grad;g.fillRect(0,0,cw,ch);
     updateFloorSelect();
     const all=floorSelect.value==='all',only=all?-1:Number(floorSelect.value),levels=проект.этажи;
-    const maxY=(all?Math.max(1,levels.length):1)*FLOOR_GAP;
     const C=getCamera(cw,ch),faces=[],lines=[];
     const poly=(verts,color)=>{const pp=verts.map(p=>project(p,C,cw,ch));if(pp.some(p=>!p))return;faces.push({p:pp,z:pp.reduce((s,p)=>s+p.z,0)/pp.length,color});};
     const line=(a,b,color,width)=>{const p=project(a,C,cw,ch),q=project(b,C,cw,ch);if(p&&q)lines.push({p,q,color,width:width||1,depth:(p.z+q.z)/2});};
@@ -4624,6 +4623,15 @@ try { вписать(); } catch (e) {}
       poly([v.a,v.b,v.f,v.e],colorShade(color,.75));
       poly([v.a,v.b,v.c,v.d],colorShade(color,.55));
     };
+    const wallCell=(L,x,z,base)=>{
+      const h=2.24,y0=base,y1=base+h;
+      poly([[x,y1,z],[x+1,y1,z],[x+1,y1,z+1],[x,y1,z+1]],colorShade('#65737e',1.2));
+      const wall=(xx,zz)=>!!(L.стена[zz]&&L.стена[zz][xx]);
+      if(!wall(x-1,z))poly([[x,y0,z],[x,y0,z+1],[x,y1,z+1],[x,y1,z]],colorShade('#65737e',.63));
+      if(!wall(x+1,z))poly([[x+1,y0,z+1],[x+1,y0,z],[x+1,y1,z],[x+1,y1,z+1]],colorShade('#65737e',.92));
+      if(!wall(x,z-1))poly([[x+1,y0,z],[x,y0,z],[x,y1,z],[x+1,y1,z]],colorShade('#65737e',.75));
+      if(!wall(x,z+1))poly([[x,y0,z+1],[x+1,y0,z+1],[x+1,y1,z+1],[x,y1,z+1]],colorShade('#65737e',.78));
+    };
     const floors=levels.map((L,i)=>({L,i,base:all?i*FLOOR_GAP:0})).filter(v=>all||v.i===only);
     const W0=levels[0].w,H0=levels[0].h;
     for(const f of floors) {
@@ -4634,7 +4642,7 @@ try { вписать(); } catch (e) {}
         poly(tile,(xx+zz)%2?'#3a454e':'#414c55');
       }
       for(let yy=0;yy<L.h;yy++) for(let xx=0;xx<L.w;xx++) {
-        if(L.стена[yy]&&L.стена[yy][xx]) box(xx+.5,y+1.12,yy+.5,.98,2.24,.98,'#65737e',0);
+        if(L.стена[yy]&&L.стена[yy][xx]) wallCell(L,xx,yy,y);
       }
       for(const b of L.ленты||[]) {
         let path=[];try{path=путьЛенты(b);}catch(e){}
@@ -4690,12 +4698,12 @@ try { вписать(); } catch (e) {}
     target={x:W0/2,y:(n-1)*FLOOR_GAP/2+.5,z:H0/2};distance=Math.max(W0,H0,n*FLOOR_GAP)*1.75+5;
     yaw=-.78;pitch=.72;
   }
-  function startFrame() { if(!opened)return;render(performance.now());frame=requestAnimationFrame(startFrame); }
+  function startFrame() { if(!opened)return;const now=performance.now();if(now-lastFrame>=30){render(now);lastFrame=now;}frame=requestAnimationFrame(startFrame); }
   function openView() {
     if(opened)return;opened=true;panel.hidden=false;updateFloorSelect();fit3D();refreshModelSelect();startFrame();
     say('ЛКМ — вращение. Колесо — масштаб. Загрузи OBJ или GLB.');
   }
-  function closeView() { opened=false;panel.hidden=true;if(frame)cancelAnimationFrame(frame);frame=0; }
+  function closeView() { opened=false;panel.hidden=true;if(frame)cancelAnimationFrame(frame);frame=0;lastFrame=0; }
   function groundPoint(clientX,clientY,planeY) {
     const r=canvas.getBoundingClientRect(),w=r.width,h=r.height,C=getCamera(w,h);
     const nx=(clientX-r.left-w/2)/C.focal,ny=-(clientY-r.top-h/2)/C.focal;

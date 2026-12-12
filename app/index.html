@@ -1756,6 +1756,13 @@ function скругл(x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 const центр = к => ({ x: к.x * CELL + CELL / 2, y: к.y * CELL + CELL / 2 });
+const центрИзо = к => ({ x: (к.x - к.y) * CELL / 2 + H * CELL / 2, y: (к.x + к.y + 1) * CELL / 4 });
+function контурКлеткиИзо(x, y, inset = 0) {
+  const c = центрИзо({ x, y });
+  ctx.beginPath(); ctx.moveTo(c.x, c.y - CELL / 4 + inset);
+  ctx.lineTo(c.x + CELL / 2 - inset, c.y); ctx.lineTo(c.x, c.y + CELL / 4 - inset);
+  ctx.lineTo(c.x - CELL / 2 + inset, c.y); ctx.closePath();
+}
 const шрифт = (в, п) => `${в} ${Math.max(8, Math.round(п * CELL / 40))}px "IBM Plex Mono", monospace`;
 
 // Робот сверху, как на заставке: колёса, белый корпус, тёмное «лицо» спереди, ящик на спине. Смотрит туда, куда едет.
@@ -2157,7 +2164,7 @@ const внутриКарты = к => к.x >= 0 && к.y >= 0 && к.x < W && к.y 
 function клеткаПод(e) {   // обратное преобразование курсора из изометрической проекции
   const r = $('viewport').getBoundingClientRect();
   const sx = (e.clientX - r.left - вид.x) / вид.k, sy = (e.clientY - r.top - вид.y) / вид.k;
-  const dx = (sx - H * CELL / 2) * 2 / CELL, sum = sy * 4 / CELL;
+  const dx = (sx - H * CELL / 2) * 2 / CELL, sum = sy * 4 / CELL - 1;
   return { x: Math.floor((sum + dx) / 2), y: Math.floor((sum - dx) / 2) };
 }
 // ---- этажи ----
@@ -2217,7 +2224,8 @@ function расширить(к) {
     F.w = w; F.h = h; F.стена = нулевая(false); F.медл = нулевая(0);
     for (let y = 0; y < ст.length; y++) for (let x = 0; x < ст[y].length; x++) { F.стена[y + sy][x + sx] = ст[y][x]; F.медл[y + sy][x + sx] = мд[y][x]; }
   }
-  вид.x -= sx * CELL * вид.k; вид.y -= sy * CELL * вид.k; вид.вручную = true; применитьВид();
+  вид.x -= (sx - sy) * CELL / 2 * вид.k;
+  вид.y -= (sx + sy) * CELL / 4 * вид.k; вид.вручную = true; применитьВид();
   изменён();
   return { x: к.x + sx, y: к.y + sy };
 }

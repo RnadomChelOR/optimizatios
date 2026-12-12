@@ -358,8 +358,8 @@
   .menu-btn { width: auto; min-width: 280px; text-align: center; padding: 10px 34px; border: 0; border-radius: 0; background: none !important; box-shadow: none !important;
               font-family: var(--font-display); font-size: 1.25rem; letter-spacing: .28em; text-transform: uppercase; color: #e8e8ee; position: relative;
               text-shadow: 0 2px 12px #000, 0 0 2px #000; transition: color .2s, letter-spacing .25s, text-shadow .25s;
-              animation: вход .55s both, плыть 5.5s ease-in-out .6s infinite; }
-  .menu-btn:nth-child(2) { animation-delay: .08s, 1.1s; } .menu-btn:nth-child(3) { animation-delay: .16s, 1.9s; }
+              animation: вход .42s both; }
+  .menu-btn:nth-child(2) { animation-delay: .08s; } .menu-btn:nth-child(3) { animation-delay: .16s; }
   .menu .big { font-size: 2.1rem; letter-spacing: .24em; color: var(--accent); margin-bottom: 8px; }
   .menu-btn svg { width: 18px; height: 18px; margin-right: 10px; vertical-align: -2px; }
   .menu-btn::before, .menu-btn::after { content: ''; position: absolute; top: 50%; width: 0; height: 2px; background: var(--accent); box-shadow: 0 0 10px var(--accent); transition: width .25s; }
@@ -371,7 +371,7 @@
   .menu-btn[aria-pressed="true"] { background: none; color: #e8e8ee; }
   .menu .big.menu-btn[aria-pressed], .menu .big { border-bottom: 0; }
   .credit { text-shadow: 0 2px 8px #000; }
-  @keyframes плыть { 50% { translate: 0 -7px; } }
+  .splash, .точка, .молот svg { animation: none; }
   @media (max-width: 600px) { .menu-btn { min-width: 0; font-size: 1rem; letter-spacing: .18em; padding: 10px 14px; } .menu .big { font-size: 1.6rem; } .splash { right: 0; } }
 
   /* --- у каждого окна свой эффект открытия --- */
@@ -2137,8 +2137,11 @@ function рисовать(now, тМ, фазы, агенты) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
-// Главный цикл: перерисовывает карту примерно 60 раз в секунду. Всё, что движется, двигается всегда.
-function кадр(now) {
+// Цикл сцены активен только при открытом рабочем экране.
+let циклКадровАктивен=false;
+function запуститьКадры(){if(циклКадровАктивен||$('screen-game').hidden)return;циклКадровАктивен=true;requestAnimationFrame(кадр);}
+function кадр(now){
+  if($('screen-game').hidden){циклКадровАктивен=false;return;}
   let тМ = Math.floor(now / НАСТР.мсТакт), фазы = [];
   let агенты = [{ кадр: { x: уровень.старт.x, y: уровень.старт.y, н: -1, с: 0 } }];      // без запуска робот стоит на базе
   if (забег) {
@@ -2770,6 +2773,7 @@ function показатьЭкран(имя) {
     фонСтоп();
     const э = $(имя === 'title' ? 'screen-title' : 'screen-game');
     э.classList.remove('входит'); void э.offsetWidth; э.classList.add('входит');
+    if(имя==='game')запуститьКадры();
     window.scrollTo(0, 0);
   });
 }

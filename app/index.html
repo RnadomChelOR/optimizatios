@@ -313,7 +313,7 @@
   #world canvas { display: block; width: auto; max-width: none; margin: 0; border-radius: 0; border: 0; cursor: grab; box-shadow: 0 0 0 2px var(--accent-dark), 0 24px 70px rgba(0,0,0,.65); }
   #world canvas.edit { cursor: crosshair; }
   #viewport.редактор { cursor: crosshair; }
-  #ghost { position: absolute; pointer-events: none; border: 2px dashed var(--accent); background: rgba(var(--glow),.12); box-sizing: border-box; box-shadow: 0 0 14px rgba(var(--glow),.5); }
+  #ghost { position: absolute; pointer-events: none; border: 2px dashed var(--accent); background: rgba(var(--glow),.12); box-sizing: border-box; box-shadow: 0 0 14px rgba(var(--glow),.5); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
   #screen-game .bar { position: absolute; top: 0; left: 0; right: 0; z-index: 20; margin: 0; padding: 6px 12px; border-radius: 0;
                       background: color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
   #screen-game .side { position: fixed; top: 64px; right: 12px; width: min(330px, calc(100vw - 24px)); max-height: calc(100vh - 76px); overflow-y: auto; z-index: 15; padding: 0; background: none; border: 0; }
@@ -1011,7 +1011,8 @@ const кэшПланов = new Map();
 
 function задатьРазмер(w, h) {
   W = w; H = h; CELL = W <= 32 ? Math.min(40, Math.floor(1040 / W)) : 32;
-  cv.width = W * CELL; cv.height = H * CELL;
+  cv.width = Math.ceil((W + H) * CELL / 2);
+  cv.height = Math.ceil((W + H) * CELL / 4 + 16 * CELL / 40);
   if (typeof подогнатьХолст === 'function' && !держатьВид) подогнатьХолст();
 }
 let держатьВид = false;   // при росте карты кистью вид не должен прыгать
@@ -1836,7 +1837,9 @@ function рисоватьСтены() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (есть(x, y) && !есть(x, y + 1)) ctx.fillRect(x * CELL, (y + 1) * CELL, CELL, 6 * u);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     if (!есть(x, y)) continue;
-    const px = x * CELL, py = y * CELL, e = 4 * u;
+    const px = x * CELL, py = y * CELL, e = 4 * u, lift = 12 * u;
+    if (!есть(x, y + 1)) { ctx.beginPath(); ctx.moveTo(px, py + CELL); ctx.lineTo(px + CELL, py + CELL); ctx.lineTo(px + CELL + lift, py + CELL + lift); ctx.lineTo(px + lift, py + CELL + lift); ctx.closePath(); ctx.fillStyle = 'rgba(0,0,0,.52)'; ctx.fill(); }
+    if (!есть(x + 1, y)) { ctx.beginPath(); ctx.moveTo(px + CELL, py); ctx.lineTo(px + CELL, py + CELL); ctx.lineTo(px + CELL + lift, py + CELL + lift); ctx.lineTo(px + CELL + lift, py + lift); ctx.closePath(); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill(); }
     ctx.fillStyle = ЦВЕТА.стена; ctx.fillRect(px, py, CELL, CELL);
     const g = ctx.createLinearGradient(0, py, 0, py + CELL); g.addColorStop(0, 'rgba(255,255,255,.14)'); g.addColorStop(1, 'rgba(0,0,0,.24)');
     ctx.fillStyle = g; ctx.fillRect(px, py, CELL, CELL);
@@ -1944,6 +1947,8 @@ function рисоватьМастерские(now) {
 function рисовать(now, тМ, фазы, агенты) {
   const L = уровень, u = CELL / 40;
   const зонаRgb = hexRgb(ЦВЕТА.зона), медлRgb = hexRgb(ЦВЕТА.замедление), препRgb = hexRgb(ЦВЕТА.препятствие), лентаRgb = hexRgb(ЦВЕТА.лента);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.transform(0.5, 0.25, -0.5, 0.25, H * CELL / 2, 0);
   ctx.setLineDash([]); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = ЦВЕТА.пол; ctx.fillRect(0, 0, W * CELL, H * CELL);
 
@@ -2075,6 +2080,7 @@ function рисовать(now, тМ, фазы, агенты) {
       ctx.fillStyle = ЦВЕТА.препятствие; ctx.font = шрифт('700', 12); ctx.fillText('A', c.x, c.y);
     }
   }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 // Главный цикл: перерисовывает карту примерно 60 раз в секунду. Всё, что движется, двигается всегда.
@@ -2148,9 +2154,11 @@ function закончитьЛенту() {
   сообщить('Конвейер добавлен.'); изменён();
 }
 const внутриКарты = к => к.x >= 0 && к.y >= 0 && к.x < W && к.y < H;
-function клеткаПод(e) {   // клетка под курсором в бесконечном пространстве (может лежать за краем карты)
+function клеткаПод(e) {   // обратное преобразование курсора из изометрической проекции
   const r = $('viewport').getBoundingClientRect();
-  return { x: Math.floor((e.clientX - r.left - вид.x) / (вид.k * CELL)), y: Math.floor((e.clientY - r.top - вид.y) / (вид.k * CELL)) };
+  const sx = (e.clientX - r.left - вид.x) / вид.k, sy = (e.clientY - r.top - вид.y) / вид.k;
+  const dx = (sx - H * CELL / 2) * 2 / CELL, sum = sy * 4 / CELL;
+  return { x: Math.floor((sum + dx) / 2), y: Math.floor((sum - dx) / 2) };
 }
 // ---- этажи ----
 function обновитьЭтажи() {
@@ -2345,7 +2353,7 @@ vp.addEventListener('pointermove', e => {
   if (вне && нажата && инструмент !== 'ластик' && e.buttons !== 2 && (рисуем || (лентаЧерн && инструмент === 'лента'))) { const н = расширить(к); if (н) { к = н; вне = false; } }
   наведение = вне ? null : к; наведениеВне = вне ? к : null;
   const g = $('ghost'); g.hidden = !наведениеВне || инструмент === 'ластик';
-  if (!g.hidden) { g.style.left = к.x * CELL + 'px'; g.style.top = к.y * CELL + 'px'; g.style.width = g.style.height = CELL + 'px'; }
+  if (!g.hidden) { const cx = (к.x - к.y) * CELL / 2 + H * CELL / 2, cy = (к.x + к.y + 1) * CELL / 4; g.style.left = (cx - CELL / 2) + 'px'; g.style.top = (cy - CELL / 4) + 'px'; g.style.width = CELL + 'px'; g.style.height = CELL / 2 + 'px'; }
   if (вне) return;
   if (нажата && лентаЧерн) протянутьЛенту(к);
   if (рисуем) применить(к, false, e.buttons === 2 ? 'ластик' : инструмент);

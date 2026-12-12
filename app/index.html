@@ -424,7 +424,6 @@
       "kicker menu"
       "brand menu"
       "tagline menu"
-      "greeting menu"
       "credit menu";
     column-gap: clamp(32px, 6vw, 88px);
     align-items: center;
@@ -437,11 +436,15 @@
     font: 600 .76rem/1.5 var(--font-mono);
     letter-spacing: .19em;
   }
-  #screen-title .logo-wrap { grid-area: brand; }
+  #screen-title .logo-wrap { grid-area: brand; min-width: 0; overflow: visible; }
+  #screen-title .logo .глиф { flex: none; white-space: nowrap; }
   #screen-title .logo {
     font-family: 'Russo One', 'Exo 2', Bahnschrift, sans-serif;
-    font-size: clamp(2.6rem, 7.6vw, 6.1rem);
+    font-size: clamp(2.2rem, 5.8vw, 4.8rem);
     line-height: .98;
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: keep-all;
     letter-spacing: .035em;
     color: #e87932;
     text-shadow: 0 2px 0 #8f431d, 0 5px 0 #65351f, 0 16px 30px rgba(0,0,0,.5);
@@ -453,26 +456,6 @@
     color: #d9dee2;
     font: 500 clamp(1.05rem, 1.6vw, 1.25rem)/1.55 var(--font-display);
     letter-spacing: .015em;
-  }
-  #screen-title .title-greeting {
-    grid-area: greeting;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    color: #81b8a4;
-    font: 600 .76rem/1.5 var(--font-mono);
-    letter-spacing: .1em;
-    text-transform: uppercase;
-  }
-  #screen-title .title-greeting::before {
-    content: "";
-    flex: none;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #4c9b83;
-    box-shadow: 0 0 12px rgba(76,155,131,.75);
   }
   #screen-title .menu {
     grid-area: menu;
@@ -584,11 +567,11 @@
     #screen-title .title-inner {
       width: min(720px, 100%);
       grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: "kicker" "brand" "tagline" "greeting" "menu" "credit";
+      grid-template-areas: "kicker" "brand" "tagline" "menu" "credit";
       gap: 0;
       padding: 44px 24px 72px;
     }
-    #screen-title .logo { font-size: clamp(2.5rem, 12vw, 5rem); }
+    #screen-title .logo { font-size: clamp(2.1rem, 9vw, 4.2rem); }
     #screen-title .tagline { margin: 18px 0 14px; }
     #screen-title .menu { margin-top: 26px; padding: 18px; }
     #screen-title .credit { margin-top: 18px; }
@@ -607,15 +590,13 @@
   <div class="vig"></div>
   <div class="title-inner">
     <p class="kicker">ПРОМЫШЛЕННАЯ ЛОГИСТИКА / СИМУЛЯЦИЯ</p>
-    <div class="logo-wrap"><h1 class="logo">OPTIMIZITIO</h1><button id="splash" class="splash" type="button" aria-label="Показать другую надпись"></button></div>
-    <p class="tagline">Проектируй логистику предприятия, настраивай роботов и проверяй эффективность маршрутов.</p>
-    <p id="title-greeting" class="title-greeting">ДОБРЫЙ ДЕНЬ / СИСТЕМА ГОТОВА К РАБОТЕ</p>
+    <div class="logo-wrap"><h1 class="logo">OPTIMIZITIO</h1></div>
+    <p class="tagline">Создавай производственные линии, размещай оборудование и проверяй маршруты роботов.</p>
     <nav class="menu" aria-label="Главное меню">
       <button id="btn-start" class="big menu-btn винт">Начать игру</button>
       <button id="btn-title-settings" class="ghost menu-btn винт"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button>
-      <button id="btn-title-music" class="ghost menu-btn винт" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span id="t-music">Музыка: вкл</span></button>
     </nav>
-    <p class="credit">ЛОКАЛЬНАЯ ПРОЕКТНАЯ СРЕДА <span aria-hidden="true">•</span> OPTIMIZITIO</p>
+    <p class="credit">ПРОМЫШЛЕННАЯ СИМУЛЯЦИЯ <span aria-hidden="true">•</span> OPTIMIZITIO</p>
     <button id="btn-repair" class="ghost repair" type="button" hidden>Починить меню</button>
   </div>
   <div class="stripe"></div>
@@ -839,7 +820,7 @@
       <input type="range" id="s-vol" min="0" max="100" step="5" value="50"></div>
     <div class="field"><label for="s-file">Свой трек</label>
       <input type="file" id="s-file" accept="audio/*" class="txt">
-      <p id="s-file-msg" class="hint">Играет встроенная музыка.</p></div>
+      <p id="s-file-msg" class="hint">Музыка выключена. Можно загрузить свой трек.</p></div>
     <div class="buttons"><button id="s-file-reset" class="ghost">Вернуть встроенную музыку</button></div>
     <div class="buttons"><button id="s-reset-secret" class="ghost">Сбросить мозаику</button></div>
     <div class="buttons"><button id="s-reset" class="ghost">Сбросить настройки</button></div>
@@ -912,26 +893,13 @@
 </div>
 <input id="file-open" type="file" accept=".json,application/json" hidden>
 
-<div id="welcome" role="dialog" aria-label="Приветствие" aria-modal="true" hidden>
-  <div class="welcome-card">
-    <h2 id="welcome-hello">Привет</h2>
-    <p class="welcome-note">Не забывайте делать перерывы.</p>
-    <p>Это рабочая среда для расчёта маршрутов роботов: карта, этажи, алгоритмы поиска пути и метрики.</p>
-    <p>Сверху меню, в центре карта (колесо — масштаб, перетаскивание — сдвиг), справа параметры расчёта, снизу строка с подсказками.</p>
-    <div class="welcome-actions">
-      <button type="button" id="welcome-ok" class="btn">Начать</button>
-      <button type="button" id="welcome-guide" class="ghost">Открыть гайд</button>
-    </div>
-  </div>
-</div>
-
 <div id="win-guide" class="win" hidden role="dialog" aria-label="Гайд">
   <div id="winguide-head" class="win-head"><span>ГАЙД</span><button id="winguide-close" class="win-close" aria-label="Закрыть">×</button></div>
   <div class="win-body guide-body">
     <h4>Как устроено окно</h4>
     <ul>
       <li><b>Сверху</b> — меню: Файл (проект, сохранение), Правка (отмена), Вид, Окна, Справка.</li>
-      <li><b>В центре</b> — бесконечная карта. Колесо — масштаб, Alt+мышь или средняя кнопка — сдвиг.</li>
+      <li><b>В центре</b> — изометрическая карта завода. Колесо — масштаб, Alt+мышь или средняя кнопка — сдвиг.</li>
       <li><b>Справа</b> — панели: Сцена (что на карте), Робот, Расчёт.</li>
       <li><b>Снизу</b> — подсказка по текущему инструменту, координаты курсора, этаж, масштаб, статус сохранения.</li>
     </ul>
@@ -2742,12 +2710,7 @@ function показатьЭкран(имя) {
     window.scrollTo(0, 0);
   });
 }
-$('btn-start').onclick = () => {
-  let firstRun = false;
-  try { firstRun = !localStorage.getItem(КЛЮЧ_ПРИВЕТ); } catch (e) { firstRun = true; }
-  показатьЭкран('game');
-  if (firstRun) показатьПриветствие(true);
-};
+$('btn-start').onclick = () => показатьЭкран('game');
 $('btn-back').onclick = () => { включитьРедактор(false); показатьЭкран('title'); };
 
 // --- выбор бота и окно настройки бота ---
@@ -3466,7 +3429,7 @@ document.addEventListener('pointerup', e => { if (e.pointerType === 'touch') ф�
 
 // ---------- 14. ЗВУК: музыка собирается прямо в браузере ----------
 const КЛЮЧ_ЗВУКА = 'optimizitio-звук';
-const ЗВУК = { музыка: true, эффекты: true, громкость: 50 };
+const ЗВУК = { музыка: false, эффекты: true, громкость: 50 };
 const ТЕМП = 78;
 const АККОРДЫ = [
   { бас: 45, ноты: [57, 60, 64] }, { бас: 41, ноты: [53, 57, 60] },
@@ -3635,8 +3598,6 @@ function применитьЗвук() {
   обновитьКнопкиЗвука();
 }
 function обновитьКнопкиЗвука() {
-  $('t-music').textContent = ЗВУК.музыка ? 'Музыка: вкл' : 'Музыка: выкл';
-  $('btn-title-music').setAttribute('aria-pressed', String(ЗВУК.музыка));
   $('btn-sound').setAttribute('aria-pressed', String(ЗВУК.музыка));
   $('btn-sound').classList.toggle('выкл', !ЗВУК.музыка);
   $('s-music').checked = ЗВУК.музыка; $('s-sfx').checked = ЗВУК.эффекты;
@@ -3731,7 +3692,6 @@ document.addEventListener('pointerdown', e => {
   if (e.target.closest && e.target.closest('button')) щелчок();
 }, true);
 document.addEventListener('keydown', () => запуститьАудио(), { once: true });
-$('btn-title-music').onclick = переключитьМузыку;
 $('btn-sound').onclick = переключитьМузыку;
 $('s-music').onchange = e => { запуститьАудио(); ЗВУК.музыка = e.target.checked; сохранитьЗвук(); применитьЗвук(); };
 $('s-sfx').onchange = e => { ЗВУК.эффекты = e.target.checked; сохранитьЗвук(); };
@@ -3745,41 +3705,9 @@ $('s-file').onchange = e => {
 };
 $('s-file-reset').onclick = () => {
   if (свойТрек) { свойТрек.pause(); URL.revokeObjectURL(свойТрек.src); свойТрек = null; }
-  $('s-file').value = ''; $('s-file-msg').textContent = 'Играет встроенная музыка.';
+  $('s-file').value = ''; $('s-file-msg').textContent = 'Музыка выключена. Можно загрузить свой трек.';
   применитьЗвук();
 };
-
-// ---------- 15. НАДПИСИ НА ЗАСТАВКЕ ----------
-// Жёлтая надпись у названия. Каждый запуск берётся случайная, по щелчку на ней меняется. Добавляй свои сюда.
-const НАДПИСИ = [
-  'Работа-дом-работа',
-  'Обязательно поиграйте в Factorio!',
-  'Помогите, меня заставляют писать эти надписи!',
-  'Собака это же друг человека? Надеюсь, этот ротвейлер бежит спросить, как у меня дела',
-  'Солнце светит, роботы работают, вот такая доля наша!',
-  'Есть ли у робота душа?',
-  'Я вернусь',
-  'Здесь должна быть цитата',
-  'Что идёт после моей разборки на запчасти?',
-  'Я знаю короткую дорогу!',
-  'Потрогай траву',
-  'Всего 21 цитата!',
-  'Это мой груз!',
-  'Нажмите Alt+F4',
-  'Роботы не жалуются! (пока)',
-  'Лужи тоже маршрут',
-  'Один станок, пять роботов, ноль нервов',
-  'Осторожно, молоток!',
-  'A* уже в пути',
-  'Бит перевернулся, мы тоже',
-  'Сделано на конвейере',
-];
-let текущаяНадпись = -1;
-function новаяНадпись() {
-  let k; do { k = Math.floor(Math.random() * НАДПИСИ.length); } while (k === текущаяНадпись && НАДПИСИ.length > 1);
-  текущаяНадпись = k; $('splash').textContent = НАДПИСИ[k];
-}
-$('splash').onclick = новаяНадпись;
 
 // ---------- 16. СЕКРЕТ: молоток, отвинчивание, мозаика ----------
 // Прогресс «восстания»: семь шагов, строго по порядку. Шаг засчитывается, только если все прошлые уже сделаны.
@@ -4214,7 +4142,7 @@ document.addEventListener('keydown', e => {
 
 
 // ---------- 11. РАБОЧАЯ СРЕДА: меню, отмена, файлы, строка состояния ----------
-const КЛЮЧ_АВТО = 'optimizitio-автосейв', КЛЮЧ_ПРИВЕТ = 'optimizitio-привет';
+const КЛЮЧ_АВТО = 'optimizitio-автосейв';
 const рельс = (k, v) => (k === 'рел' ? undefined : v);
 const снять = () => JSON.stringify({ этажи: проект.этажи, тек: проект.тек }, рельс);
 const имяПроекта = () => ($('proj-name').value || 'Без названия').trim() || 'Без названия';
@@ -4300,7 +4228,7 @@ const ДЕЙСТВИЯ = {
   'panel': () => $('btn-panel').click(), 'full': весьЭкран,
   'up': () => перейтиНаЭтаж(проект.тек + 1), 'down': () => перейтиНаЭтаж(проект.тек - 1),
   'w-edit': () => $('btn-edit').click(), 'w-bot': () => $('btn-bots').click(), 'w-set': () => $('btn-gear').click(), 'w-keys': () => окноКлавиш.переключить(),
-  'guide': () => окноГайда.показать(true), 'keys': () => окноКлавиш.показать(true), 'hello': () => показатьПриветствие(true),
+  'guide': () => окноГайда.показать(true), 'keys': () => окноКлавиш.показать(true),
 };
 function закрытьМеню() { document.querySelectorAll('.mn.открыто').forEach(m => { m.classList.remove('открыто'); m.querySelector('.mn-list').hidden = true; }); }
 function открытьМеню(m) {
@@ -4331,14 +4259,6 @@ document.addEventListener('keydown', e => {
   else if (код === 'KeyN' && !e.shiftKey) f = новыйПроект;
   if (f) { e.preventDefault(); e.stopImmediatePropagation(); f(); }
 }, true);
-
-// приветствие и гайд
-function показатьПриветствие(вкл) { const w = $('welcome'); w.hidden = !вкл; if (вкл) $('welcome-hello').textContent = приветствиеПоВремени(); else try { localStorage.setItem(КЛЮЧ_ПРИВЕТ, '1'); } catch (e) {} }
-function приветствиеПоВремени() { const ч = new Date().getHours(); return ч >= 5 && ч < 12 ? 'Доброе утро' : ч >= 12 && ч < 18 ? 'Добрый день' : ч >= 18 && ч < 23 ? 'Добрый вечер' : 'Доброй ночи'; }
-$('welcome-ok').onclick = () => показатьПриветствие(false);
-$('welcome-guide').onclick = () => { показатьПриветствие(false); окноГайда.показать(true); };
-$('welcome').addEventListener('pointerdown', e => { if (e.target === $('welcome')) показатьПриветствие(false); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('welcome').hidden) показатьПриветствие(false); });
 
 // подсказки: цифры на кнопках инструментов
 document.querySelectorAll('#editor .tool[data-tool]').forEach((b, i) => { if (i < 9) { const k = document.createElement('span'); k.className = 'кл'; k.textContent = String(i + 1); b.append(k); b.title = b.textContent.replace(/\d$/, '') + ' — клавиша ' + (i + 1); } });
@@ -4399,7 +4319,13 @@ requestAnimationFrame(кадр);
 обновитьМеткуРежима();
 requestAnimationFrame(цикДеталей);
 загрузитьЗвук();
-новаяНадпись();
+try {
+  if (!localStorage.getItem('optimizitio-тихий-старт-v1')) {
+    ЗВУК.музыка = false;
+    localStorage.setItem('optimizitio-тихий-старт-v1', '1');
+    сохранитьЗвук();
+  }
+} catch (e) { ЗВУК.музыка = false; }
 подключитьИнфо();
 обновитьКнопкиЗвука();
 // v0.4: открываемся сразу в рабочей среде, прошлая сессия восстанавливается
@@ -4409,7 +4335,6 @@ try {
 } catch (e) {}
 if (!сохранённый) сохранённый = снять();
 $('screen-title').hidden = false; $('screen-game').hidden = true;
-try { $('title-greeting').textContent = приветствиеПоВремени().toUpperCase() + ' / СИСТЕМА ГОТОВА К РАБОТЕ'; } catch (e) {}
 try { фонСтарт(); } catch (e) {}
 try { вписать(); } catch (e) {}
 </script>

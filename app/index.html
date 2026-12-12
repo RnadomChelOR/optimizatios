@@ -2207,7 +2207,7 @@ function расширить(к) {
   const x0 = Math.min(0, к.x), y0 = Math.min(0, к.y), x1 = Math.max(W - 1, к.x), y1 = Math.max(H - 1, к.y);
   const w = x1 - x0 + 1, h = y1 - y0 + 1;
   if (w > МАКС_W || h > МАКС_H) { сообщить(`Дальше карта не растёт: максимум ${МАКС_W}×${МАКС_H} клеток.`); return null; }
-  const sx = -x0, sy = -y0, старые = проект.этажи.map(F => ({ F, ст: F.стена, мд: F.медл }));
+  const стараяH = H, sx = -x0, sy = -y0, старые = проект.этажи.map(F => ({ F, ст: F.стена, мд: F.медл }));
   const сдвиг = o => {
     if (Array.isArray(o)) { o.forEach(сдвиг); return; }
     if (!o || typeof o !== 'object') return;
@@ -2224,7 +2224,7 @@ function расширить(к) {
     F.w = w; F.h = h; F.стена = нулевая(false); F.медл = нулевая(0);
     for (let y = 0; y < ст.length; y++) for (let x = 0; x < ст[y].length; x++) { F.стена[y + sy][x + sx] = ст[y][x]; F.медл[y + sy][x + sx] = мд[y][x]; }
   }
-  вид.x -= (sx - sy) * CELL / 2 * вид.k;
+  вид.x -= (sx - sy + H - стараяH) * CELL / 2 * вид.k;
   вид.y -= (sx + sy) * CELL / 4 * вид.k; вид.вручную = true; применитьВид();
   изменён();
   return { x: к.x + sx, y: к.y + sy };

@@ -6,23 +6,23 @@
 <title>Optimizitio — рабочая среда</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Russo+One&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Russo+One&display=swap" rel="stylesheet">
 <style>
   /* Макет: заставка слева-направо крупным логотипом; игра: карта слева, панели справа (на телефоне друг под другом).
      Тёмная индустриальная тема выбрана сознательно, поэтому одна тема без переключения. */
   :root {
-    --bg: #1b1b1e;
-    --panel: #2a2a2f;
-    --panel-2: #222226;
-    --line: #46464e;
-    --grid: #26262b;
-    --fg: #ecebe6;
-    --muted: #a8a7ae;
-    --accent: #f0a030;
-    --accent-hover: #ffbb55;
-    --accent-dark: #8a5a14;
-    --on-accent: #1b1305;
-    --font-display: 'Russo One', Impact, 'Arial Black', sans-serif;
+    --bg: #20252b;
+    --panel: #2b333c;
+    --panel-2: #1a2128;
+    --line: #46515c;
+    --grid: #2a343e;
+    --fg: #d9dee2;
+    --muted: #9daab3;
+    --accent: #e87932;
+    --accent-hover: #f28a47;
+    --accent-dark: #8f431d;
+    --on-accent: #171b1f;
+    --font-display: 'Exo 2', 'Bahnschrift SemiCondensed', Bahnschrift, Impact, sans-serif;
     --font-body: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', Consolas, 'Courier New', monospace;
     color-scheme: dark;
@@ -410,6 +410,195 @@
   .реплика { position: fixed; left: 50%; top: 92px; transform: translate(-50%, -90%); background: #fff; color: #1b1b1e; padding: 10px 18px; border-radius: 16px; font-weight: 700; box-shadow: 0 8px 28px rgba(0,0,0,.45); z-index: 80; max-width: min(320px, 86vw); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
   .реплика.видна { opacity: 1; transform: translate(-50%, -100%); }
   .реплика::after { content: ''; position: absolute; left: calc(50% + var(--хв, 0px)); bottom: -8px; width: 16px; height: 16px; background: #fff; transform: translateX(-50%) rotate(45deg); }
+
+  /* --- Optimizitio / industrial main menu redesign --- */
+  #bg { background: var(--bg) !important; }
+  #screen-title .title-inner {
+    width: min(1220px, calc(100vw - 48px));
+    max-width: 1220px;
+    margin: 0 auto;
+    padding: clamp(24px, 5vw, 64px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr);
+    grid-template-areas:
+      "kicker menu"
+      "brand menu"
+      "tagline menu"
+      "greeting menu"
+      "credit menu";
+    column-gap: clamp(32px, 6vw, 88px);
+    align-items: center;
+    background: none;
+  }
+  #screen-title .kicker {
+    grid-area: kicker;
+    margin: 0 0 14px;
+    color: #a8b5bd;
+    font: 600 .76rem/1.5 var(--font-mono);
+    letter-spacing: .19em;
+  }
+  #screen-title .logo-wrap { grid-area: brand; }
+  #screen-title .logo {
+    font-family: 'Russo One', 'Exo 2', Bahnschrift, sans-serif;
+    font-size: clamp(2.6rem, 7.6vw, 6.1rem);
+    line-height: .98;
+    letter-spacing: .035em;
+    color: #e87932;
+    text-shadow: 0 2px 0 #8f431d, 0 5px 0 #65351f, 0 16px 30px rgba(0,0,0,.5);
+  }
+  #screen-title .tagline {
+    grid-area: tagline;
+    max-width: 46ch;
+    margin: 24px 0 18px;
+    color: #d9dee2;
+    font: 500 clamp(1.05rem, 1.6vw, 1.25rem)/1.55 var(--font-display);
+    letter-spacing: .015em;
+  }
+  #screen-title .title-greeting {
+    grid-area: greeting;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: #81b8a4;
+    font: 600 .76rem/1.5 var(--font-mono);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  #screen-title .title-greeting::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #4c9b83;
+    box-shadow: 0 0 12px rgba(76,155,131,.75);
+  }
+  #screen-title .menu {
+    grid-area: menu;
+    width: 100%;
+    max-width: none;
+    align-self: center;
+    gap: 12px;
+    margin: 0;
+    padding: 24px;
+    border: 1px solid rgba(217,222,226,.14);
+    border-top: 3px solid var(--accent);
+    border-radius: 10px;
+    background: linear-gradient(145deg, rgba(53,63,72,.96), rgba(27,34,41,.98));
+    box-shadow: 0 22px 58px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.07);
+    position: relative;
+    overflow: hidden;
+  }
+  #screen-title .menu::before {
+    content: "ГЛАВНОЕ МЕНЮ";
+    display: block;
+    margin: 0 0 8px;
+    padding: 0 0 15px;
+    border-bottom: 1px solid rgba(217,222,226,.14);
+    color: #aab6be;
+    font: 600 .72rem/1.4 var(--font-mono);
+    letter-spacing: .2em;
+  }
+  #screen-title .menu-btn {
+    width: 100%;
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: 6px;
+    animation: вход .5s both;
+    font: 700 1rem/1.25 var(--font-display);
+    letter-spacing: .035em;
+  }
+  #screen-title .menu .big {
+    justify-content: space-between;
+    font-size: 1.22rem;
+    color: #171b1f;
+  }
+  #screen-title #btn-start::after {
+    content: "↗";
+    margin-left: auto;
+    font: 600 1.25rem/1 var(--font-mono);
+  }
+  #screen-title .menu .ghost {
+    background: linear-gradient(180deg, #3c4650, #2b343d);
+    color: var(--fg);
+    border: 1px solid #53616d;
+  }
+  #screen-title .menu .ghost:hover {
+    background: linear-gradient(180deg, #495661, #313d47);
+    border-color: var(--accent);
+  }
+  #screen-title .menu .ghost svg {
+    width: 19px;
+    height: 19px;
+    margin: 0;
+    flex: none;
+    stroke: currentColor;
+  }
+  #screen-title .credit {
+    grid-area: credit;
+    margin: 16px 0 0;
+    color: #82909a;
+    font: 400 .68rem/1.5 var(--font-mono);
+    letter-spacing: .1em;
+  }
+  #screen-title .stripe {
+    height: 8px;
+    background: repeating-linear-gradient(-45deg, var(--accent) 0 12px, #20252b 12px 24px);
+  }
+  #welcome .welcome-card {
+    border: 1px solid rgba(232,121,50,.5);
+    border-top: 3px solid var(--accent);
+    border-radius: 8px;
+    background: linear-gradient(155deg, #303a44, #20272e);
+    box-shadow: 0 24px 64px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  #welcome .welcome-card::before {
+    content: "OPTIMIZITIO / СИСТЕМА ЗАПУЩЕНА";
+    display: block;
+    margin-bottom: 14px;
+    color: #91a1ab;
+    font: 600 .68rem/1.4 var(--font-mono);
+    letter-spacing: .15em;
+  }
+  #welcome .welcome-card h2 {
+    color: var(--fg);
+    font: 700 2rem/1.1 var(--font-display);
+    letter-spacing: .01em;
+  }
+  #welcome .welcome-card .welcome-note {
+    padding-left: 12px;
+    border-left: 3px solid var(--accent);
+    color: #e6a77f;
+  }
+  #welcome .welcome-actions .btn,
+  #welcome .welcome-actions .ghost {
+    min-height: 46px;
+    font: 700 .95rem var(--font-display);
+  }
+  @media (max-width: 820px) {
+    #screen-title { justify-content: flex-start; overflow-y: auto; }
+    #screen-title .title-inner {
+      width: min(720px, 100%);
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "kicker" "brand" "tagline" "greeting" "menu" "credit";
+      gap: 0;
+      padding: 44px 24px 72px;
+    }
+    #screen-title .logo { font-size: clamp(2.5rem, 12vw, 5rem); }
+    #screen-title .tagline { margin: 18px 0 14px; }
+    #screen-title .menu { margin-top: 26px; padding: 18px; }
+    #screen-title .credit { margin-top: 18px; }
+  }
+  @media (max-width: 420px) {
+    #screen-title .title-inner { padding: 34px 16px 64px; }
+    #screen-title .menu { padding: 16px; }
+    #screen-title .menu-btn { min-height: 54px; }
+  }
+
 </style>
 </head>
 <body>
@@ -417,15 +606,16 @@
   <canvas id="bg" aria-hidden="true"></canvas>
   <div class="vig"></div>
   <div class="title-inner">
-    <p class="kicker">ЗАВОДСКАЯ ЛОГИСТИКА / СИМУЛЯЦИЯ</p>
+    <p class="kicker">ПРОМЫШЛЕННАЯ ЛОГИСТИКА / СИМУЛЯЦИЯ</p>
     <div class="logo-wrap"><h1 class="logo">OPTIMIZITIO</h1><button id="splash" class="splash" type="button" aria-label="Показать другую надпись"></button></div>
-    <p class="tagline">Научи робота возить грузы так, чтобы быстро и без поломок.</p>
+    <p class="tagline">Проектируй логистику предприятия, настраивай роботов и проверяй эффективность маршрутов.</p>
+    <p id="title-greeting" class="title-greeting">ДОБРЫЙ ДЕНЬ / СИСТЕМА ГОТОВА К РАБОТЕ</p>
     <nav class="menu" aria-label="Главное меню">
       <button id="btn-start" class="big menu-btn винт">Начать игру</button>
       <button id="btn-title-settings" class="ghost menu-btn винт"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Настройки</button>
       <button id="btn-title-music" class="ghost menu-btn винт" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span id="t-music">Музыка: вкл</span></button>
     </nav>
-    <p class="credit">Музыка сделана прямо в браузере. Свою можно выбрать в настройках.</p>
+    <p class="credit">ЛОКАЛЬНАЯ ПРОЕКТНАЯ СРЕДА <span aria-hidden="true">•</span> OPTIMIZITIO</p>
     <button id="btn-repair" class="ghost repair" type="button" hidden>Починить меню</button>
   </div>
   <div class="stripe"></div>
@@ -2552,7 +2742,12 @@ function показатьЭкран(имя) {
     window.scrollTo(0, 0);
   });
 }
-$('btn-start').onclick = () => показатьЭкран('game');
+$('btn-start').onclick = () => {
+  let firstRun = false;
+  try { firstRun = !localStorage.getItem(КЛЮЧ_ПРИВЕТ); } catch (e) { firstRun = true; }
+  показатьЭкран('game');
+  if (firstRun) показатьПриветствие(true);
+};
 $('btn-back').onclick = () => { включитьРедактор(false); показатьЭкран('title'); };
 
 // --- выбор бота и окно настройки бота ---
@@ -4213,9 +4408,10 @@ try {
   if (a && применитьПроект(a)) { if (a.имя) $('proj-name').value = String(a.имя).slice(0, 40); сохранённый = снять(); состояние('Восстановлена прошлая сессия.'); }
 } catch (e) {}
 if (!сохранённый) сохранённый = снять();
-$('screen-title').hidden = true; $('screen-game').hidden = false;
+$('screen-title').hidden = false; $('screen-game').hidden = true;
+try { $('title-greeting').textContent = приветствиеПоВремени().toUpperCase() + ' / СИСТЕМА ГОТОВА К РАБОТЕ'; } catch (e) {}
+try { фонСтарт(); } catch (e) {}
 try { вписать(); } catch (e) {}
-try { if (!localStorage.getItem(КЛЮЧ_ПРИВЕТ)) показатьПриветствие(true); } catch (e) { показатьПриветствие(true); }
 </script>
 </body>
 </html>

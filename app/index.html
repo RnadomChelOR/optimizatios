@@ -705,11 +705,20 @@
           <button class="tool" data-tool="зарядка" aria-pressed="false">Зарядная станция</button>
           <button class="tool" data-tool="станок" aria-pressed="false">Станок с очередью</button>
           <button class="tool" data-tool="мастерская" aria-pressed="false">Ремонтная мастерская</button>
+          <button class="tool" data-tool="пол" aria-pressed="false">Пол / покрытие</button>
           <button class="tool" data-tool="лестница-вверх" aria-pressed="false">Лестница вверх ▲</button>
           <button class="tool" data-tool="лестница-вниз" aria-pressed="false">Лестница вниз ▼</button>
         </div>
         <p id="tool-hint" class="hint"></p>
 
+        <div id="opt-пол" class="opts" hidden>
+          <div class="field"><label for="e-floor-shape">Форма участка</label>
+            <select id="e-floor-shape"><option value="кисть">Кисть / произвольная</option><option value="прямоугольник">Прямоугольник</option><option value="эллипс">Эллипс</option></select></div>
+          <div class="field"><label for="e-floor-material">Материал покрытия</label>
+            <select id="e-floor-material"><option value="бетон">Бетон</option><option value="металл">Металлические панели</option><option value="безопасность">Сигнальная разметка</option><option value="решётка">Решётчатый настил</option><option value="антистатик">Антистатическое покрытие</option></select></div>
+          <div class="field"><label><input id="e-floor-visible" type="checkbox" checked> Показывать слой пола</label></div>
+          <p class="hint">Кистью рисуй свободную форму. Прямоугольник или эллипс создаёт отдельный участок. Правая кнопка возвращает бетон.</p>
+        </div>
         <div id="opt-зона" class="opts" hidden>
           <div class="field"><label for="e-risk">Шанс поломки в эпицентре за такт <output id="o-risk"></output></label>
             <input type="range" id="e-risk" min="1" max="60" step="1" value="25"></div>
@@ -1065,11 +1074,13 @@ function задатьРазмер(w, h) {
 }
 let держатьВид = false;   // при росте карты кистью вид не должен прыгать
 const МАКС_W = 96, МАКС_H = 64;
+const МАТЕРИАЛЫ_ПОЛА = new Set(['бетон','металл','безопасность','решётка','антистатик']);
+const ЦВЕТА_ПОЛА = {бетон:'#414c55',металл:'#687985',безопасность:'#9a7338',решётка:'#35515a',антистатик:'#344f70'};
 const нулевая = знач => Array.from({ length: H }, () => Array(W).fill(знач));
 
 function пустойУровень(w = W, h = H) {
   задатьРазмер(w, h);
-  const L = { w, h, переходы: [], стена: нулевая(false), медл: нулевая(0), старт: { x: 2, y: h - 3 }, задачи: [], зоны: [], препятствия: [], ленты: [], ворота: [], светофоры: [], сбои: [], зарядки: [], батарея: 0, станки: [], мастерские: [], назад: false };
+  const L = { w, h, переходы: [], пол: нулевая('бетон'), стена: нулевая(false), медл: нулевая(0), старт: { x: 2, y: h - 3 }, задачи: [], зоны: [], препятствия: [], ленты: [], ворота: [], светофоры: [], сбои: [], зарядки: [], батарея: 0, станки: [], мастерские: [], назад: false };
   for (let x = 0; x < w; x++) { L.стена[0][x] = true; L.стена[h - 1][x] = true; }
   for (let y = 0; y < h; y++) { L.стена[y][0] = true; L.стена[y][w - 1] = true; }
   return L;
@@ -2014,7 +2025,31 @@ function рисовать(now, тМ, фазы, агенты) {
   const camera = матрицаИзо();
   ctx.transform(camera.a, camera.b, camera.c, camera.d, camera.e, camera.f);
   ctx.setLineDash([]); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = ЦВЕТА.пол; ctx.fillRect(0, 0, W * CELL, H * CELL);
+  ctx.fillStyle = полВидим ? ЦВЕТА.пол : '#20252b'; ctx.fillRect(0, 0, W * CELL, H * CELL);
+  if(полВидим)for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const material=L.пол&&L.пол[y]?L.пол[y][x]:'бетон';if(!material||material==='бетон')continue;
+    ctx.fillStyle=ЦВЕТА_ПОЛА[material]||ЦВЕТА_ПОЛА.бетон;ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
+    if(material==='металл'){
+      ctx.strokeStyle='rgba(230,239,244,.25)';ctx.lineWidth=Math.max(1,CELL/32);ctx.beginPath();
+      ctx.moveTo((x+.12)*CELL,(y+.18)*CELL);ctx.lineTo((x+.88)*CELL,(y+.18)*CELL);
+      ctx.moveTo((x+.12)*CELL,(y+.82)*CELL);ctx.lineTo((x+.88)*CELL,(y+.82)*CELL);ctx.stroke();
+    }else if(material==='решётка'){
+      ctx.strokeStyle='rgba(210,230,235,.22)';ctx.lineWidth=Math.max(1,CELL/36);ctx.beginPath();
+      for(let q=.2;q<1;q+=.2){ctx.moveTo((x+q)*CELL,y*CELL);ctx.lineTo((x+q)*CELL,(y+1)*CELL);ctx.moveTo(x*CELL,(y+q)*CELL);ctx.lineTo((x+1)*CELL,(y+q)*CELL);}ctx.stroke();
+    }else if(material==='безопасность'){
+      ctx.strokeStyle='rgba(255,230,150,.55)';ctx.lineWidth=Math.max(1,CELL/10);ctx.beginPath();
+      for(let q=-.5;q<1.5;q+=.35){ctx.moveTo((x+q)*CELL,y*CELL);ctx.lineTo((x+q+.5)*CELL,(y+1)*CELL);}ctx.stroke();
+    }else if(material==='антистатик'){
+      ctx.strokeStyle='rgba(170,205,255,.3)';ctx.lineWidth=Math.max(1,CELL/40);ctx.strokeRect(x*CELL+CELL*.12,y*CELL+CELL*.12,CELL*.76,CELL*.76);
+    }
+  }
+  if(набросокПола&&набросокПола.форма!=='кисть'){
+    const d=набросокПола,x0=Math.min(d.начало.x,d.конец.x),x1=Math.max(d.начало.x,d.конец.x),y0=Math.min(d.начало.y,d.конец.y),y1=Math.max(d.начало.y,d.конец.y);
+    ctx.save();ctx.fillStyle='rgba(232,121,50,.3)';ctx.strokeStyle='#f2a06b';ctx.lineWidth=2;ctx.setLineDash([6,4]);
+    if(d.форма==='эллипс'){ctx.beginPath();ctx.ellipse((x0+x1+1)*CELL/2,(y0+y1+1)*CELL/2,(x1-x0+1)*CELL/2,(y1-y0+1)*CELL/2,0,0,Math.PI*2);ctx.fill();ctx.stroke();}
+    else{ctx.fillRect(x0*CELL,y0*CELL,(x1-x0+1)*CELL,(y1-y0+1)*CELL);ctx.strokeRect(x0*CELL,y0*CELL,(x1-x0+1)*CELL,(y1-y0+1)*CELL);}
+    ctx.restore();
+  }
 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x;
@@ -2176,6 +2211,7 @@ function кадр(now){
 
 // ---------- 7. РЕДАКТОР УРОВНЯ ----------
 let редактор = false, инструмент = 'стена', ожидаетA = null, наведение = null, нажата = false, лентаЧерн = null;
+let набросокПола = null, полВидим = true;
 const оп = { риск: 25, размер: 2, спад: 50, медл: 3, лентаV: 2, вещей: 0, препт: 2, светО: 5, светЗ: 3, сбШанс: 25, сбРазмер: 2, сбСпад: 50, стТ: 4, стН: 8, ремТ: 6 };
 const НАПРАВЛЕНИЯ = { вправо: [1, 0], влево: [-1, 0], вниз: [0, 1], вверх: [0, -1] };
 const ПОДСКАЗКИ = {
@@ -2195,10 +2231,22 @@ const ПОДСКАЗКИ = {
   мастерская: 'Ремонтная мастерская: нажми клетку. Когда робот ломается, ремонтник выезжает из мастерской, везёт его туда и чинит. Не больше трёх раз за заезд, груз теряется.',
   зарядка: 'Зарядная станция: нажми клетку. Нажми ещё раз, чтобы убрать. Робот заряжается, остановившись на ней. Ёмкость батареи задаёт ползунок ниже; ноль: батареи нет.',
   сбой: 'Сбойная зона: в ней робота ждут случайные сбои (шаг не туда, забыл дорогу, зависание). Настрой шанс, размер и спад.',
+  пол: 'Отдельный слой пола: кисть рисует произвольные участки, прямоугольник и эллипс создают площадки.',
 };
 const рядом = (a, b) => a.x === b.x && a.y === b.y;
 const служебная = к => рядом(к, уровень.старт) || уровень.задачи.some(з => рядом(к, з.из) || рядом(к, з.в)) || уровень.зарядки.some(з => рядом(к, з)) || (уровень.мастерские || []).some(з => рядом(к, з));
 function сообщить(т) { $('ed-msg').textContent = т; }
+function кистьПолаОтДо(a,b,материал){
+  let x=a.x,y=a.y,dx=Math.abs(b.x-x),sx=x<b.x?1:-1,dy=-Math.abs(b.y-y),sy=y<b.y?1:-1,err=dx+dy;
+  for(;;){if(x>=0&&y>=0&&x<W&&y<H&&уровень.пол&&уровень.пол[y])уровень.пол[y][x]=материал;if(x===b.x&&y===b.y)break;const e2=2*err;if(e2>=dy){err+=dy;x+=sx;}if(e2<=dx){err+=dx;y+=sy;}}
+}
+function нанестиФормуПола(d){
+  const x0=Math.max(0,Math.min(d.начало.x,d.конец.x)),x1=Math.min(W-1,Math.max(d.начало.x,d.конец.x));
+  const y0=Math.max(0,Math.min(d.начало.y,d.конец.y)),y1=Math.min(H-1,Math.max(d.начало.y,d.конец.y));
+  const cx=(d.начало.x+d.конец.x+1)/2,cy=(d.начало.y+d.конец.y+1)/2;
+  const rx=Math.max(.5,(Math.abs(d.конец.x-d.начало.x)+1)/2),ry=Math.max(.5,(Math.abs(d.конец.y-d.начало.y)+1)/2);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(d.форма==='эллипс'&&((x+.5-cx)**2/(rx*rx)+(y+.5-cy)**2/(ry*ry)>1))continue;уровень.пол[y][x]=d.материал;}
+}
 
 const лентаДопустима = к => !уровень.стена[к.y][к.x] && !служебная(к);
 // Лента ползёт за мышью по клеткам. Если мышь вернулась на уже пройденную клетку, хвост отрезается.
@@ -2266,7 +2314,8 @@ function расширить(к) {
   const x0 = Math.min(0, к.x), y0 = Math.min(0, к.y), x1 = Math.max(W - 1, к.x), y1 = Math.max(H - 1, к.y);
   const w = x1 - x0 + 1, h = y1 - y0 + 1;
   if (w > МАКС_W || h > МАКС_H) { сообщить(`Дальше карта не растёт: максимум ${МАКС_W}×${МАКС_H} клеток.`); return null; }
-  const стараяH = H, sx = -x0, sy = -y0, старые = проект.этажи.map(F => ({ F, ст: F.стена, мд: F.медл }));
+  const стараяМатрица=матрицаИзо(),sx=-x0,sy=-y0,старые=проект.этажи.map(F=>({F,ст:F.стена,мд:F.медл,пол:F.пол}));
+  const стараяКамера={x:вид.x,y:вид.y};
   const сдвиг = o => {
     if (Array.isArray(o)) { o.forEach(сдвиг); return; }
     if (!o || typeof o !== 'object') return;
@@ -2279,12 +2328,18 @@ function расширить(к) {
   for (const F of проект.этажи) for (const k of ['старт', 'задачи', 'зоны', 'препятствия', 'ленты', 'ворота', 'светофоры', 'сбои', 'зарядки', 'станки', 'мастерские', 'переходы']) сдвиг(F[k]);
   if (лентаЧерн) сдвиг(лентаЧерн); if (ожидаетA) сдвиг(ожидаетA);
   держатьВид = true; задатьРазмер(w, h); держатьВид = false;
-  for (const { F, ст, мд } of старые) {
-    F.w = w; F.h = h; F.стена = нулевая(false); F.медл = нулевая(0);
-    for (let y = 0; y < ст.length; y++) for (let x = 0; x < ст[y].length; x++) { F.стена[y + sy][x + sx] = ст[y][x]; F.медл[y + sy][x + sx] = мд[y][x]; }
+  for(const {F,ст,мд,пол} of старые){
+    F.w=w;F.h=h;F.стена=нулевая(false);F.медл=нулевая(0);F.пол=нулевая('бетон');
+    for(let y=0;y<ст.length;y++)for(let x=0;x<ст[y].length;x++){
+      F.стена[y+sy][x+sx]=ст[y][x];F.медл[y+sy][x+sx]=мд[y][x];
+      if(пол&&пол[y])F.пол[y+sy][x+sx]=МАТЕРИАЛЫ_ПОЛА.has(пол[y][x])?пол[y][x]:'бетон';
+    }
   }
-  вид.x -= (sx - sy + H - стараяH) * CELL / 2 * вид.k;
-  вид.y -= (sx + sy) * CELL / 4 * вид.k; вид.вручную = true; применитьВид();
+  if(набросокПола){набросокПола.начало.x+=sx;набросокПола.начало.y+=sy;набросокПола.конец.x+=sx;набросокПола.конец.y+=sy;}
+  const новаяМатрица=матрицаИзо();
+  вид.x=стараяКамера.x+(стараяМатрица.e-(новаяМатрица.a*sx+новаяМатрица.c*sy)*CELL-новаяМатрица.e)*вид.k;
+  вид.y=стараяКамера.y+(стараяМатрица.f-(новаяМатрица.b*sx+новаяМатрица.d*sy)*CELL-новаяМатрица.f)*вид.k;
+  вид.вручную=true;применитьВид();
   изменён();
   return { x: к.x + sx, y: к.y + sy };
 }
@@ -2390,7 +2445,7 @@ function выбратьИнструмент(имя) {
   инструмент = имя; ожидаетA = null; лентаЧерн = null;
   document.querySelectorAll('[data-tool]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tool === имя)));
   $('tool-hint').textContent = ПОДСКАЗКИ[имя];
-  for (const k of ['зона', 'медл', 'лента', 'препятствие', 'ворота', 'светофор', 'сбой', 'зарядка', 'станок', 'мастерская']) $('opt-' + k).hidden = k !== имя;
+  for (const k of ['пол', 'зона', 'медл', 'лента', 'препятствие', 'ворота', 'светофор', 'сбой', 'зарядка', 'станок', 'мастерская']) $('opt-' + k).hidden = k !== имя;
 }
 function включитьРедактор(вкл) {
   редактор = вкл; ожидаетA = null; лентаЧерн = null;
@@ -2411,21 +2466,27 @@ vp.addEventListener('pointerdown', e => {
     else сообщить('Сюда конвейер не поставить: тут стена, база или станок.');
     return;
   }
+  if(инструмент==='пол'){
+    набросокПола={начало:{...к},конец:{...к},форма:e.button===2?'кисть':$('e-floor-shape').value,материал:e.button===2?'бетон':$('e-floor-material').value};
+    if(набросокПола.форма==='кисть')кистьПолаОтДо(к,к,набросокПола.материал);
+    return;
+  }
   применить(к, true, e.button === 2 ? 'ластик' : инструмент);
 });
 vp.addEventListener('pointermove', e => {
   if (!редактор) { наведение = null; наведениеВне = null; return; }
   let к = клеткаПод(e), вне = !внутриКарты(к);
-  const рисуем = нажата && (инструмент === 'стена' || инструмент === 'ластик' || инструмент === 'медл');
+  const рисуем = нажата && (инструмент === 'стена' || инструмент === 'ластик' || инструмент === 'медл' || инструмент === 'пол');
   if (вне && нажата && инструмент !== 'ластик' && e.buttons !== 2 && (рисуем || (лентаЧерн && инструмент === 'лента'))) { const н = расширить(к); if (н) { к = н; вне = false; } }
   наведение = вне ? null : к; наведениеВне = вне ? к : null;
   const g = $('ghost'); g.hidden = !наведениеВне || инструмент === 'ластик';
   if (!g.hidden) { const cx = (к.x - к.y) * CELL / 2 + H * CELL / 2, cy = (к.x + к.y + 1) * CELL / 4; g.style.left = (cx - CELL / 2) + 'px'; g.style.top = (cy - CELL / 4) + 'px'; g.style.width = CELL + 'px'; g.style.height = CELL / 2 + 'px'; }
   if (вне) return;
   if (нажата && лентаЧерн) протянутьЛенту(к);
+  if(нажата&&набросокПола){const d=набросокПола,prev={...d.конец};d.конец={...к};if(d.форма==='кисть')кистьПолаОтДо(prev,к,d.материал);return;}
   if (рисуем) применить(к, false, e.buttons === 2 ? 'ластик' : инструмент);
 });
-const отпуститьКисть = () => { нажата = false; закончитьЛенту(); };
+const отпуститьКисть=()=>{нажата=false;if(набросокПола){const d=набросокПола;набросокПола=null;if(d.форма!=='кисть')нанестиФормуПола(d);изменён();сообщить('Участок пола обновлён.');}закончитьЛенту();};
 vp.addEventListener('pointerup', отпуститьКисть); vp.addEventListener('pointercancel', отпуститьКисть);
 vp.addEventListener('pointerleave', () => { наведение = null; наведениеВне = null; $('ghost').hidden = true; });
 
@@ -2439,7 +2500,10 @@ function очиститьЭтаж(d) {
       && Array.isArray(d.стена) && d.стена.length === d.h && d.стена.every(р => Array.isArray(р) && р.length === d.w)
       && Array.isArray(d.медл) && d.медл.length === d.h && d.старт && Array.isArray(d.задачи) && Array.isArray(d.зоны) && Array.isArray(d.препятствия) && Array.isArray(d.ленты);
     if (!верно) return null;
-    d.препятствия = d.препятствия.filter(м => м.тактов >= 1 && !м.чужой).map(м => (м.x1 !== м.x2 && м.y1 !== м.y2 ? { ...м, y2: м.y1 } : м));
+    d.пол=Array.isArray(d.пол)&&d.пол.length===d.h&&d.пол.every(р=>Array.isArray(р)&&р.length===d.w)
+       ?d.пол.map(р=>р.map(v=>МАТЕРИАЛЫ_ПОЛА.has(v)?v:'бетон'))
+       :Array.from({length:d.h},()=>Array(d.w).fill('бетон'));
+     d.препятствия = d.препятствия.filter(м => м.тактов >= 1 && !м.чужой).map(м => (м.x1 !== м.x2 && м.y1 !== м.y2 ? { ...м, y2: м.y1 } : м));
     d.ленты = d.ленты.filter(б => б.v >= 1).map(б => (Array.isArray(б.путь) || (б.x1 === б.x2 || б.y1 === б.y2) ? б : { ...б, y2: б.y1 }))
       .filter(б => !Array.isArray(б.путь) || (б.путь.length >= 2 && б.путь.every(п => Array.isArray(п) && Number.isInteger(п[0]) && Number.isInteger(п[1]) && п[0] >= 0 && п[1] >= 0 && п[0] < d.w && п[1] < d.h)));
     d.зоны = d.зоны.filter(з => з.размер >= 1 && з.размер <= 6);
@@ -2774,6 +2838,7 @@ $('ed-example').onclick = () => { уровень = примерУровня(); �
 $('ed-clear').onclick = () => { уровень = пустойУровень(W, H); проект.этажи[проект.тек] = уровень; $('e-back').checked = false; изменён(); сообщить('Уровень очищен. Нарисуй свой: поставь базу, задачу, стены.'); };
 $('ed-save').onclick = сохранитьУровень;
 $('ed-load').onclick = загрузитьУровень;
+$('e-floor-visible').onchange=e=>{полВидим=e.target.checked;};
 
 function показатьЭкран(имя) {
   переход(() => {

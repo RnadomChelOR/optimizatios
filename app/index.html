@@ -2204,7 +2204,8 @@ function запуститьКадры(){if(циклКадровАктивен||$
 let последнийРендерОсновной=0;
 function кадр(now){
   if($('screen-game').hidden){циклКадровАктивен=false;последнийРендерОсновной=0;return;}
-  const активныйЗабег=!!(забег&&!забег.готово),цельFps=активныйЗабег?60:(редактор?30:20);
+  const активныйЗабег=!!(забег&&!забег.готово),просмотр3D=!$('view3d').hidden;
+  const цельFps=просмотр3D?8:активныйЗабег?60:(редактор?30:20);
   if(now-последнийРендерОсновной<1000/цельFps){requestAnimationFrame(кадр);return;}
   последнийРендерОсновной=now;
   let тМ = Math.floor(now / НАСТР.мсТакт), фазы = [];
@@ -4852,7 +4853,13 @@ try { вписать(); } catch (e) {}
     target={x:W0/2,y:(n-1)*FLOOR_GAP/2+.5,z:H0/2};distance=Math.max(W0,H0,n*FLOOR_GAP)*1.75+5;
     yaw=-.78;pitch=.72;
   }
-  function startFrame() { if(!opened)return;const now=performance.now();if(now-lastFrame>=30){render(now);lastFrame=now;}frame=requestAnimationFrame(startFrame); }
+  function startFrame() {
+    if(!opened)return;
+    const now=performance.now(),triangles=instances.reduce((sum,inst)=>sum+(library.find(m=>m.id===inst.modelId)?.triangles.length||0),0);
+    const fps=triangles>40000?12:triangles>18000?20:30;
+    if(now-lastFrame>=1000/fps){render(now);lastFrame=now;}
+    frame=requestAnimationFrame(startFrame);
+  }
   function openView() {
     if(opened)return;opened=true;panel.hidden=false;updateFloorSelect();fit3D();refreshModelSelect();startFrame();
     say('ЛКМ — вращение. Колесо — масштаб. Загрузи OBJ или GLB.');
